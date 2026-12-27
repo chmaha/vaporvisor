@@ -79,6 +79,13 @@ SetFiles::Found SetFiles::look (const File& file)
         if (about.damaged) return f;
         info = SetInfo::fromJson (about.json);
         if (info == nullptr) info = SetInfo::ofData (crc32 (bytes, about.soundBytes));
+        if (info == nullptr)
+        {
+            String error;
+            const auto bank = VaporBank::open (file, {}, error);
+            if (bank == nullptr) return f;
+            f.programs = bank->size();
+        }
     }
     if (info != nullptr)
     {

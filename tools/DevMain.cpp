@@ -2217,7 +2217,7 @@ int files (const File& data, const File& pack, const File& work)
         f.deleteFile();
     };
     for (auto [name, at] : { std::pair { "header.irdata", (size_t) 12 }, std::pair { "sound.irdata", good.getSize() / 2 },
-                             std::pair { "info.irdata", good.getSize() - 1000 }, std::pair { "ending.irdata", good.getSize() - 14 } })
+                             std::pair { "late.irdata", good.getSize() - 1000 }, std::pair { "ending.irdata", good.getSize() - 14 } })
     {
         auto bad = good;
         static_cast<char*> (bad.getData())[at] ^= 1;
@@ -2241,6 +2241,7 @@ int files (const File& data, const File& pack, const File& work)
     visor::SetEntry entry;
     check (sets.find (id, entry) && entry.own() && entry.data.isAChildOf (own) && entry.data.getFileName() == proc.library()->setName() + ".irdata", "the copy in the own folder");
     check (own.getNumberOfChildFiles (File::findFiles) == 1, "one file in the own folder");
+    check (entry.programs == (int) proc.library()->getPrograms().size(), "the list shows the number of programs: " + String (entry.programs));
     check (energy() > 1e-3, "it sounds");
     check (bring ({ data }).problems.isEmpty() && sets.list().size() == 1, "the same file again");
 
