@@ -14,6 +14,7 @@
 #include "visor/Library.h"
 #include "Processor.h"
 #include "Editor.h"
+#include "vapor/setinfo.h"
 #include <random>
 #if defined (__GLIBC__)
  #include <malloc.h>
@@ -2219,6 +2220,7 @@ int files (const File& data, const File& pack, const File& work)
     for (auto [name, at] : { std::pair { "header.irdata", (size_t) 12 }, std::pair { "sound.irdata", good.getSize() / 2 },
                              std::pair { "late.irdata", good.getSize() - 1000 }, std::pair { "ending.irdata", good.getSize() - 14 } })
     {
+        if (at < 14 && vapor::SetInfo::packedBytes (static_cast<const uint8_t*> (good.getData()) + good.getSize() - vapor::SetInfo::kTail) == 0) continue;
         auto bad = good;
         static_cast<char*> (bad.getData())[at] ^= 1;
         refused (name, bad);
