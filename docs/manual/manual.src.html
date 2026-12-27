@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VaporVisor User Manual</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<section class="cover">
+  <svg class="sky" viewBox="0 0 210 297" aria-hidden="true">
+    <g fill="#a5e2ee">
+      <circle cx="18" cy="24" r=".35" opacity=".5"/><circle cx="44" cy="58" r=".3" opacity=".4"/><circle cx="70" cy="16" r=".4" opacity=".45"/>
+      <circle cx="96" cy="44" r=".3" opacity=".35"/><circle cx="12" cy="90" r=".3" opacity=".35"/><circle cx="196" cy="96" r=".35" opacity=".4"/>
+      <circle cx="120" cy="12" r=".3" opacity=".4"/><circle cx="186" cy="20" r=".3" opacity=".45"/><circle cx="34" cy="128" r=".25" opacity=".3"/>
+      <circle cx="160" cy="118" r=".3" opacity=".3"/>
+    </g>
+    <g fill="#a5e2ee" opacity=".75" transform="translate(148 9) scale(1.9)">
+      <circle cx="15" cy="14" r="1.25"/><circle cx="5" cy="13" r=".85"/><circle cx="7.5" cy="19.5" r=".7"/><circle cx="23" cy="9" r=".95"/>
+      <circle cx="27" cy="17" r=".75"/><circle cx="20" cy="22.5" r=".9"/><circle cx="13" cy="26" r=".65"/>
+    </g>
+  </svg>
+  <div class="eyebrow">User Manual &middot; Version @VERSION@</div>
+  <h1>Vapor<span>Visor</span></h1>
+  <p class="sub">Convolution Reverb</p>
+  <p class="weave">Vapor<span class="bar">|</span>Weave technology</p>
+  <p class="tag">One reverb for every Vapor set: drop an .irdata or .irpack file on the window and play it, alive with Weave, rebuilt to any decay, shaped with one page of advanced controls and a Master Equaliser, with surround up to 9.1.6. Free and open source.</p>
+  <img src="../img/cyan/hero.webp" alt="VaporVisor">
+  <div class="foot"><span>VST3 &middot; CLAP &middot; AU</span><span>Linux &middot; Windows &middot; macOS</span></div>
+</section>
+
+<section class="toc">
+  <h1>Contents</h1>
+  <ol>
+    <li><a href="#intro">1 Introduction</a></li>
+    <li><a href="#install">2 Installation</a></li>
+    <li><a href="#sets">3 Sets</a></li>
+    <li class="sub"><a href="#get">3.1 Getting a set</a></li>
+    <li class="sub"><a href="#add">3.2 Adding files</a></li>
+    <li class="sub"><a href="#list">3.3 The set list</a></li>
+    <li class="sub"><a href="#pack">3.4 IR packs</a></li>
+    <li class="sub"><a href="#sessions">3.5 Sessions and missing sets</a></li>
+    <li class="sub"><a href="#info">3.6 Sets without a description</a></li>
+    <li><a href="#window">4 The main window</a></li>
+    <li class="sub"><a href="#header">4.1 Header and program display</a></li>
+    <li class="sub"><a href="#early">4.2 Early</a></li>
+    <li class="sub"><a href="#late">4.3 Late Tail</a></li>
+    <li class="sub"><a href="#output">4.4 Output</a></li>
+    <li class="sub"><a href="#levels">4.5 Levels</a></li>
+    <li><a href="#programs">5 Programs</a></li>
+    <li class="sub"><a href="#m7">5.1 Starting values</a></li>
+    <li><a href="#decay">6 Decay Time</a></li>
+    <li><a href="#advanced">7 Advanced Controls</a></li>
+    <li class="sub"><a href="#a-left">7.1 Reflections, Delay and Roll-off</a></li>
+    <li class="sub"><a href="#a-decay">7.2 Decay Multipliers</a></li>
+    <li class="sub"><a href="#a-duck">7.3 Ducker</a></li>
+    <li class="sub"><a href="#a-motion">7.4 Motion</a></li>
+    <li class="sub"><a href="#a-options">7.5 Options menu</a></li>
+    <li><a href="#eq">8 Master Equaliser</a></li>
+    <li><a href="#surround">9 Surround</a></li>
+    <li class="sub"><a href="#layouts">9.1 Layouts and speaker rows</a></li>
+    <li class="sub"><a href="#propagation">9.2 Propagation and crossfeed</a></li>
+    <li class="sub"><a href="#surmeters">9.3 Surround meters and the wet mix</a></li>
+    <li><a href="#presets">10 Preset files</a></li>
+    <li><a href="#tips">11 Tips and shortcuts</a></li>
+    <li><a href="#credits">12 Credits and licences</a></li>
+  </ol>
+</section>
+
+<h1 id="intro"><span class="num">1</span> Introduction</h1>
+<p class="lede">VaporVisor is a free, open source true stereo and surround convolution reverb with Weave. It plays Vapor sets: collections of reverb programs in one small file. Drop a file on the window and its programs are ready, with every control to reshape them.</p>
+<p><b>Vapor</b> stores no audio. A set is a data file of about 10 MB, and VaporVisor generates each program from it when you choose it. Three sets are free to download: Vapor7, Vapor480 and Vapor960, 430 programs in all. More about Vapor: <a href="https://chmaha.github.io/vapor/">chmaha.github.io/vapor</a>.</p>
+<p>VaporVisor has the same sound and controls as Sublime7, Fabled480 and Numinous960, the three players made for one set each. It adds the list of sets on the left. With any program you can:</p>
+<ul>
+  <li>rebuild the response to any decay time from 0.02 to 30 seconds, with separate low and high multipliers;</li>
+  <li>balance the early reflections against the tail, choose another reflection pattern, and filter each part;</li>
+  <li>set the level of the reverb's very low end, and add delayed copies feeding the late reverb;</li>
+  <li>duck the tail or the whole reverb from the input or a sidechain;</li>
+  <li>finish with a five-band Master Equaliser on the reverb;</li>
+  <li>run it on a surround bus up to 9.1.6, where every speaker pair gets its own decorrelated reverb.</li>
+</ul>
+<p>Convolution runs in real time with zero latency, using about 3&nbsp;% of one modern CPU core per instance in stereo (less with Motion off). When a change needs a new response (a new decay time, a multiplier or an early pattern), it is built in the background and crossfaded in, so the audio never stops.</p>
+<h2>Weave</h2>
+<p>Plain convolution freezes one moment of a reverb: every note meets exactly the same response. Every Vapor program has eight takes, and they differ slightly.</p>
+<p>Weave moves between the program's eight takes, early reflections and tail together: once a second it crossfades to one of them, picked at random. Held notes gain a faint shimmer; the level and tone stay the same. Weave is always on and needs no setting; the options menu offers a second style (7.5). Low CPU, in the same menu, turns it off and plays a single take. A change is heard from the first take at once; the other seven follow a moment later. A program you choose takes a moment to start, and a few seconds more until Weave joins in; long programs and slower computers take longer. An IR pack (3.4) makes this much faster. An offline bounce waits for all eight.</p>
+<h2>Formats and systems</h2>
+<table class="keep">
+  <tr><th>System</th><th>Formats</th><th>Notes</th></tr>
+  <tr><td>Linux</td><td>VST3, CLAP</td><td>x86-64</td></tr>
+  <tr><td>Windows</td><td>VST3, CLAP</td><td>64-bit Windows 10 and 11</td></tr>
+  <tr><td>macOS</td><td>VST3, CLAP, AU</td><td>Universal: Apple silicon and Intel, macOS 10.15 or later</td></tr>
+</table>
+<div class="aside">VaporVisor is by chmaha and builds on Sublime7, Fabled480 and Numinous960. The convolution engine, decay rebuilding, roll-offs and delay are based on Concert7 by pschopen. Weave, Vapor, the interface, the processing after the convolution (ducker and Master Equaliser) and surround are by chmaha. Chapter 12 lists every component and its licence.</div>
+
+<h1 id="install"><span class="num">2</span> Installation</h1>
+<p>Download the installer for your system from the releases page, <a href="https://github.com/chmaha/vaporvisor/releases">github.com/chmaha/vaporvisor/releases</a>, and install it. VaporVisor comes without reverbs: after installing it, add a set (chapter 3).</p>
+<table class="keep">
+  <tr><th>System</th><th>Plugins</th><th>Manual and licences</th></tr>
+  <tr><td>Linux, per user</td><td><code>~/.vst3</code>, <code>~/.clap</code></td><td><code>~/.local/share/VaporVisor</code></td></tr>
+  <tr><td>Linux, all users</td><td><code>/usr/lib/vst3</code>, <code>/usr/lib/clap</code></td><td><code>/usr/share/VaporVisor</code></td></tr>
+  <tr><td>Windows</td><td><code>C:\Program Files\Common Files\VST3</code>, <code>...\CLAP</code></td><td><code>C:\ProgramData\VaporVisor</code></td></tr>
+  <tr><td>macOS</td><td><code>/Library/Audio/Plug-Ins/VST3</code>, <code>CLAP</code>, <code>Components</code></td><td><code>/Library/Application Support/VaporVisor</code></td></tr>
+</table>
+<h2>Linux</h2>
+<p>Unpack <code>VaporVisor-@VERSION@-linux-x86_64.tar.gz</code>, open a terminal in the new folder and run <code>./install.sh</code>. Add <code>--system</code> (with <code>sudo</code>) to install for every user, and <code>--uninstall</code> (with or without <code>--system</code>) to remove VaporVisor again. The sets you added stay in <code>~/.local/share/VaporVisor</code>.</p>
+<h2>Windows</h2>
+<p>Run <code>VaporVisor-@VERSION@-windows-x64.exe</code> and choose the formats you want. The installer is not signed, so Windows may show "Windows protected your PC": choose <b>More info</b>, then <b>Run anyway</b>. Remove VaporVisor from <b>Settings &rarr; Apps</b>; the sets you added stay in <code>%LOCALAPPDATA%\VaporVisor</code> until you delete that folder.</p>
+<h2>macOS</h2>
+<p>Open <code>VaporVisor-@VERSION@-macos.pkg</code> and choose the formats you want. The installer is not signed by Apple, so macOS may block it the first time: open <b>System Settings &rarr; Privacy &amp; Security</b>, scroll to the message about the installer and click <b>Open Anyway</b>. Or, before opening it, clear the download flag in Terminal: <code>xattr -d com.apple.quarantine ~/Downloads/VaporVisor-@VERSION@-macos.pkg</code>. To remove VaporVisor, delete the three VaporVisor plugins from <code>/Library/Audio/Plug-Ins</code> (in <code>VST3</code>, <code>CLAP</code> and <code>Components</code>) and the <code>VaporVisor</code> folder in <code>/Library/Application Support</code>; the sets you added are in the folder of the same name in your own <code>~/Library/Application Support</code>.</p>
+<h1 id="sets"><span class="num">3</span> Sets</h1>
+<h2 id="get">3.1 Getting a set</h2>
+<table class="keep r">
+  <tr><th>Set</th><th>Programs</th><th>Sound</th></tr>
+  <tr><td><a href="https://github.com/chmaha/vapor/releases/download/vapor7-1.0/Vapor7.irdata">Vapor7.irdata</a>, 12.8 MB</td><td>221</td><td>Halls, plates, rooms, chambers, ambiences and spaces, modelled on the Bricasti M7.</td></tr>
+  <tr><td><a href="https://github.com/chmaha/vapor/releases/download/vapor480-1.0/Vapor480.irdata">Vapor480.irdata</a>, 9.2 MB</td><td>94</td><td>Halls, plates, rooms, ambiences and wild spaces, modelled on the Lexicon 480L.</td></tr>
+  <tr><td><a href="https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irdata">Vapor960.irdata</a>, 10.5 MB</td><td>115</td><td>Halls, chambers, plates, ambiences, real places and effect spaces, based on measurements of 960L impulses.</td></tr>
+</table>
+<p>All releases are at <a href="https://github.com/chmaha/vapor/releases">github.com/chmaha/vapor/releases</a>. If you have Sublime7, Fabled480 or Numinous960 installed, you already have its set: VaporVisor finds it and plays it from where it is.</p>
+<h2 id="add">3.2 Adding files</h2>
+<p>Drop one or more <code>.irdata</code> or <code>.irpack</code> files anywhere on the window, or click <b>Add File</b> below the set list and choose them.</p>
+<figure><img src="../img/window/drop.webp" alt="Dropping a file on the window"><figcaption>Files can be dropped anywhere on the window.</figcaption></figure>
+<p>VaporVisor copies each file to its own folder and checks the copy from end to end. A damaged, incomplete or foreign file is refused with a message, and nothing of it is kept. Your original file stays where it is, so you can delete it afterwards. Every open instance can use the new set at once.</p>
+<table class="keep">
+  <tr><th>System</th><th>Folder with your sets</th></tr>
+  <tr><td>Linux</td><td><code>~/.local/share/VaporVisor</code></td></tr>
+  <tr><td>Windows</td><td><code>%LOCALAPPDATA%\VaporVisor</code></td></tr>
+  <tr><td>macOS</td><td><code>~/Library/Application Support/VaporVisor</code></td></tr>
+</table>
+<p>Copying and checking a large IR pack takes a while. You can keep playing; <b>Stop</b> below the list cancels it.</p>
+<h2 id="list">3.3 The set list</h2>
+<p>Click a set to play it. It starts with the set's default program. The line below the name shows the number of programs, whether an IR pack is in use, and the player a set was found with if it is not VaporVisor's own.</p>
+<ul>
+  <li>The <b>mouse wheel</b> scrolls a long list.</li>
+  <li>The <b>arrow</b> at the top folds the list to a narrow strip. The display then shows the set's name before the section. Click the strip to open the list again.</li>
+  <li>Point at a set you added and click the <b>cross</b> to remove it. VaporVisor asks first, then moves its own copy to the trash. Sets that belong to another player have no cross and are never changed.</li>
+</ul>
+<h2 id="pack">3.4 IR packs</h2>
+<p>VaporVisor generates each program when you choose it, so the <code>.irdata</code> file is all you need. An <b>IR pack</b> (<code>.irpack</code>) holds every take of every program ready made. With it, programs load almost at once. The sound is the same.</p>
+<p>An IR pack is worth having if:</p>
+<ul>
+  <li>you browse a lot of programs and want each one to play sooner</li>
+  <li>your computer is slow, or busy when you change programs</li>
+  <li>your projects use many instances, so they open sooner</li>
+</ul>
+<p>There are two ways to get one:</p>
+<ul>
+  <li><b>Download it</b> and drop it on the window: <a href="https://github.com/chmaha/vapor/releases/download/vapor7-1.0/Vapor7.irpack">Vapor7.irpack</a> (1.4 GB), <a href="https://github.com/chmaha/vapor/releases/download/vapor480-1.0/Vapor480.irpack">Vapor480.irpack</a> (683 MB) or <a href="https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irpack">Vapor960.irpack</a> (519 MB).</li>
+  <li><b>Build it:</b> choose the set, then <b>IR Pack</b> in the options menu, and click <b>Build IR Pack</b>. This takes ten minutes or more. You can keep playing, and close the window: it goes on while an instance of VaporVisor is open. <b>Stop</b> keeps the finished programs, and <b>Carry On</b> continues from there.</li>
+</ul>
+<figure><img src="../img/window/pack.webp" alt="The IR pack panel"></figure>
+<p>A data file and an IR pack of the same set are one entry in the list. An IR pack also plays without its data file. An IR pack made from another version of the data is not used, and VaporVisor says so in the panel.</p>
+<h2 id="sessions">3.5 Sessions and missing sets</h2>
+<p>A session remembers its set, its program and every setting. If the set is not installed when you open it, for example on another computer, VaporVisor names the missing set and passes only the dry signal. Add the set, and the session plays as before. Nothing in the session is lost meanwhile, even if you save it.</p>
+<h2 id="info">3.6 Sets without a description</h2>
+<p>A set can carry a description: its sections and their colours, the decay time and loudness of each program, the early patterns, and starting values. VaporVisor knows the descriptions of the three published sets. Any other Vapor file plays too: VaporVisor then takes the names from the file and works out decay times, loudness and early patterns by itself.</p>
+
+<h1 id="window"><span class="num">4</span> The main window</h1>
+<p>The list of sets is on the left. The rest of the window reads from left to right like the signal: early reflections, the late tail, the output stage and the meters. The bar along the bottom opens the Advanced Controls and the Master Equaliser. Drag the corner of the window to resize it.</p>
+<figure class="annotated">
+  <img src="../img/cyan/main.webp" alt="Annotated main window">
+  <span class="mark" data-n="1" style="left:15.7%;top:34.7%">1</span>
+  <span class="mark" data-n="2" style="left:15.8%;top:24.3%">2</span>
+  <span class="mark" data-n="3" style="left:14.6%;top:89.3%">3</span>
+  <span class="mark" data-n="4" style="left:38.2%;top:12.6%">4</span>
+  <span class="mark" data-n="5" style="left:63.7%;top:12.6%">5</span>
+  <span class="mark" data-n="6" style="left:89.7%;top:12.9%">6</span>
+  <span class="mark" data-n="7" style="left:94.1%;top:11.9%">7</span>
+  <span class="mark" data-n="8" style="left:97.3%;top:11.9%">8</span>
+  <span class="mark" data-n="9" style="left:32.7%;top:30.8%">9</span>
+  <span class="mark" data-n="10" style="left:34.1%;top:64.6%">10</span>
+  <span class="mark" data-n="11" style="left:27.9%;top:73.3%">11</span>
+  <span class="mark" data-n="12" style="left:53.1%;top:30.8%">12</span>
+  <span class="mark" data-n="13" style="left:50.0%;top:73.3%">13</span>
+  <span class="mark" data-n="14" style="left:71.3%;top:30.8%">14</span>
+  <span class="mark" data-n="15" style="left:74.6%;top:64.6%">15</span>
+  <span class="mark" data-n="16" style="left:66.1%;top:73.3%">16</span>
+  <span class="mark" data-n="17" style="left:85.7%;top:24.2%">17</span>
+  <span class="mark" data-n="18" style="left:31.3%;top:94.7%">18</span>
+  <span class="mark" data-n="19" style="left:60.2%;top:94.7%">19</span>
+  <span class="mark" data-n="20" style="left:85.9%;top:94.7%">20</span>
+</figure>
+<ol class="legend">
+  <li><span class="n">1</span><div><b>Sets</b>Click a set to play it (3.3).</div></li>
+  <li><span class="n">2</span><div><b>Fold</b>Folds the set list away.</div></li>
+  <li><span class="n">3</span><div><b>Add File</b>Adds sets and IR packs (3.2).</div></li>
+  <li><span class="n">4</span><div><b>Section</b>Click for the section menu.</div></li>
+  <li><span class="n">5</span><div><b>Program</b>Click for the programs in the section.</div></li>
+  <li><span class="n">6</span><div><b>Previous / next</b>Step through every program.</div></li>
+  <li><span class="n">7</span><div><b>Save and load</b>Preset files (chapter 10).</div></li>
+  <li><span class="n">8</span><div><b>Options</b>The options menu (7.5).</div></li>
+  <li><span class="n">9</span><div><b>Pre-delay</b>Delay before the reverb.</div></li>
+  <li><span class="n">10</span><div><b>Tempo sync</b>Locks the pre-delay to the tempo.</div></li>
+  <li><span class="n">11</span><div><b>Early / Late</b>Balance of reflections and tail.</div></li>
+  <li><span class="n">12</span><div><b>Decay Time</b>Rebuilds the response to a new decay.</div></li>
+  <li><span class="n">13</span><div><b>Very Low Freq</b>Level of the reverb below about 80 Hz.</div></li>
+  <li><span class="n">14</span><div><b>Mix</b>Dry / reverb balance.</div></li>
+  <li><span class="n">15</span><div><b>Lock</b>Keep Mix and Output on program change.</div></li>
+  <li><span class="n">16</span><div><b>Output</b>Level of the whole output.</div></li>
+  <li><span class="n">17</span><div><b>Levels</b>Input, early, late, VLF and output meters.</div></li>
+  <li><span class="n">18</span><div><b>Advanced Controls</b>Opens the advanced page.</div></li>
+  <li><span class="n">19</span><div><b>Expand / collapse</b>Shows or hides the panel.</div></li>
+  <li><span class="n">20</span><div><b>Master Equaliser</b>Opens the EQ; the power icon switches it.</div></li>
+</ol>
+
+<h2 id="header">4.1 Header and program display</h2>
+<p>The display shows the section on the left and the program on the right. Click the section for a menu of the sections in this set, or the program name for every program in the current section. The arrows either side step to the previous or next program across all sections. To the right are the buttons that save and load preset files (chapter 10) and the gear with the options menu (7.5).</p>
+
+<h2 id="early">4.2 Early</h2>
+<table class="keep r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Pre-delay</td><td>0 to 500 ms</td><td>Delay before the reverb, reflections included. The metronome beside the value locks it to the host tempo: the knob then picks a note value from 1/64 to 1/2, with dotted and triplet values.</td></tr>
+  <tr><td>Early / Late</td><td>20/0 &hellip; 20/20 &hellip; 0/20</td><td>Shown as early / late level, 20 = full, 0 = off. Left of centre lowers the tail, right of centre lowers the early reflections, each in 1 dB steps over 20 dB, with 0 (off) at the very end. At the centre, 20/20, the program plays unchanged. Double-click to return to the program's starting value.</td></tr>
+</table>
+
+<h2 id="late">4.3 Late Tail</h2>
+<table class="keep r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Decay Time</td><td>0.02 to 30 s</td><td>Rebuilds the response to this reverb time (chapter 6). Double-click to return to the program's own time.</td></tr>
+  <tr><td>Very Low Freq</td><td>Off, &minus;20 to +10 dB</td><td>Level of the reverb below about 80 Hz. At 0 dB the program is unchanged; higher values give more weight, lower ones a leaner low end, and Off removes it. Double-click to return to the program's starting value.</td></tr>
+</table>
+
+<h2 id="output">4.4 Output</h2>
+<table class="keep r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Mix</td><td>0 to 100&nbsp;%</td><td>Balance between dry signal and reverb on a smooth law: the louder side stays at unity and the other fades in, so 50&nbsp;% is dry and reverb both at full level.</td></tr>
+  <tr><td>Lock</td><td>on / off</td><td>When closed, Mix and Output keep their settings when you change program. On by default.</td></tr>
+  <tr><td>Output</td><td>&minus;24 to +12 dB</td><td>Level of the whole plugin output, dry and reverb.</td></tr>
+</table>
+
+<h2 id="levels">4.5 Levels</h2>
+<p>Five meters on one dB scale (&minus;60 to +6 dB): IN (the input), EARLY (the early reflections), LATE (the reverb tail), VLF (the part of the low reverb that Very Low Freq sets) and OUT (the plugin output). The three reverb meters show the levels after the ducker and before the Master Equaliser and Mix. On a surround track the card changes into meters per speaker row (chapter 9.3).</p>
+
+<h1 id="programs"><span class="num">5</span> Programs</h1>
+<p>A set divides its programs into sections, such as Halls, Plates or Rooms, each with its own numbering. Choosing a set in the list opens its default program.</p>
+<h2>Changing program</h2>
+<p>A new program starts with every control at its starting value (5.1). Some controls can keep their settings instead:</p>
+<ul>
+  <li><b>Lock</b> keeps the output group (Mix and Output). It is closed by default.</li>
+  <li><b>Keep On Program Change</b> in the options menu chooses every group that keeps its settings, for example the Master Equaliser or the ducker. The choice is shared by every instance of VaporVisor.</li>
+  <li>Surround settings belong to the session and never change with the program.</li>
+</ul>
+<h2>True stereo</h2>
+<p>Every program is true stereo: it keeps the left and right inputs apart, each feeding both outputs. A mono track feeds both inputs.</p>
+<h2>Automating programs</h2>
+<p>A host can change the program through two parameters: <b>Program Section</b> and <b>Program Number</b> (the program's number in it). Automation changes the program only, within the set that is playing; the other controls stay where they are or follow their own automation. Both parameters follow along when you choose a program in the window.</p>
+<h2 id="m7">5.1 Starting values</h2>
+<p>Each program brings a starting value for every control, taken from its set. Every control acts from there, and a <b>double-click</b> returns to it. Groups you keep on program change stay as they are.</p>
+<table class="keep r">
+  <tr><th>Control</th><th>Vapor7</th><th>Vapor480, Vapor960 and sets without a description</th></tr>
+  <tr><td>Decay Time</td><td>the program's own</td><td>the program's own</td></tr>
+  <tr><td>Early / Late, Very Low Freq, pre-delay, roll-offs, decay multipliers, delay</td><td>the program's own</td><td>neutral: 20/20, 0 dB, 0 ms, off, 1&times;, off</td></tr>
+  <tr><td>Pattern</td><td>the program's own number</td><td>Preset: the program's own reflections</td></tr>
+  <tr><td>Motion</td><td>Off</td><td>gentle: Spin 0.5 Hz, Wander 1 ms, Depth 25&nbsp;%</td></tr>
+</table>
+<ul>
+  <li><b>Level:</b> the programs of Vapor960 are matched to about the same loudness, and so are those of sets without a description.</li>
+  <li><b>Pattern</b> 0 to 31 plays the early reflections of another program of the same set.</li>
+  <li><b>Very long programs</b> can ring longer than the knob reaches: Decay Time then shows 30 s and the program plays unchanged there.</li>
+</ul>
+
+<h1 id="decay"><span class="num">6</span> Decay Time</h1>
+<p>Decay Time shows the program's reverb time. A program loads at that value, and a double-click on the knob returns there.</p>
+<p>Turn it and the response is rebuilt, not time-stretched: its energy is reshaped band by band so it dies away at the new rate, with the same early reflections. Each band follows the new decay at its own rate, so the program keeps its character.</p>
+<p>The decay multipliers (7.2) lengthen or shorten the low and high bands against Decay Time.</p>
+<div class="aside">A rebuild takes a fraction of a second and happens in the background; the old response keeps playing until the new one crossfades in. While Decay Time and the multipliers are at their starting values, the program plays its original response.</div>
+
+<h1 id="advanced"><span class="num">7</span> Advanced Controls</h1>
+<p>Click <b>Advanced Controls</b> (or the arrow in the middle of the bottom bar) to open the panel. Everything is on one page. The section on the right switches between <b>Decay Multipliers</b>, <b>Ducker</b>, <b>Motion</b> and, on a surround track, <b>Surround</b> (chapter 9): click its name.</p>
+<figure class="panel"><img src="../img/cyan/panel-advanced.webp" alt="Advanced Controls"></figure>
+
+<h2 id="a-left">7.1 Reflections, Delay and Roll-off</h2>
+<table class="keep r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Reflections: Pattern</td><td>Preset, 0 to 31</td><td>Replaces the early reflections with another pattern (5.1) while keeping this program's tail. Preset plays the program's own reflections.</td></tr>
+  <tr><td>Delay: Time</td><td>100 to 1000 ms</td><td>Spacing of the delayed copies that feed the late reverb. The metronome beside the value locks it to the host tempo: the knob then picks a note value from 1/64 to 1/2.</td></tr>
+  <tr><td>Delay: Level</td><td>Off to 0 dB</td><td>Level of the delayed copies. Off when a program loads.</td></tr>
+  <tr><td>Roll-off: Reflections</td><td>80 Hz to Off</td><td>High cut on the early reflections. Off when a program loads; turn it down to darken the reflections.</td></tr>
+  <tr><td>Roll-off: Reverb</td><td>80 Hz to Off</td><td>High cut on the tail, in the same way.</td></tr>
+</table>
+
+<h2 id="a-decay">7.2 Decay Multipliers</h2>
+<table class="keep r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Low Freq</td><td>80 Hz to 4.8 kHz</td><td>Crossover of the low decay band.</td></tr>
+  <tr><td>Multiplier (low)</td><td>0.2 to 4&times;</td><td>Decay of the low band relative to Decay Time.</td></tr>
+  <tr><td>High Freq</td><td>200 Hz to 16 kHz</td><td>Crossover of the high decay band.</td></tr>
+  <tr><td>Multiplier (high)</td><td>0.2 to 4&times;</td><td>Decay of the high band relative to Decay Time.</td></tr>
+</table>
+<p>At 1&times; the program decays as its set intends.</p>
+
+<h2 id="a-duck">7.3 Ducker</h2>
+<figure class="panel"><img src="../img/cyan/panel-ducker.webp" alt="Ducker"></figure>
+<p>The ducker turns the reverb down while the input plays and lets it bloom in the gaps. The power icon beside its name switches it on.</p>
+<table class="keep r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Threshold</td><td>&minus;60 to 0 dB</td><td>Input level where ducking starts.</td></tr>
+  <tr><td>Ratio</td><td>1:1 to 20:1</td><td>How strongly the reverb is turned down above the threshold. At 4:1, an input 20 dB above the threshold lowers the reverb by 15 dB.</td></tr>
+  <tr><td>Release</td><td>20 ms to 3 s</td><td>How fast the reverb returns after the input stops. It comes back at a steady rate, so a deeper reduction takes longer.</td></tr>
+  <tr><td>Trim</td><td>&plusmn;12 dB</td><td>Level of the ducked reverb, to make up for the ducking.</td></tr>
+  <tr><td>GR</td><td>0 to &minus;30 dB</td><td>Meter of the current gain reduction. Click it for the menu below.</td></tr>
+</table>
+<p>The menu under <b>GR</b> chooses what is ducked: <b>Late</b> (the default) ducks the tail and leaves the early reflections, which keep the source in its room; <b>Wet</b> ducks the whole reverb. <b>Triggered By</b> picks the main input or the sidechain input, and <b>Attack</b> is 0 (instant), 1, 5, 10, 25, 50, 100 or 250 ms.</p>
+
+<h2 id="a-motion">7.4 Motion</h2>
+<figure class="panel"><img src="../img/cyan/panel-motion.webp" alt="Motion"></figure>
+<p>Motion adds slow random movement to the reverb tail, like the randomised tanks of classic hardware reverbs. The early reflections stay still. It works on top of Weave: Weave changes the fine structure of the reverb, Motion moves its timing. Each set has its own starting value (5.1).</p>
+<table class="keep r">
+  <tr><th>Control</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Spin</td><td>0.05 to 8 Hz</td><td>How fast the tail moves.</td></tr>
+  <tr><td>Wander</td><td>0 to 5 ms</td><td>The time range of the movement.</td></tr>
+  <tr><td>Depth</td><td>Off to 100 %</td><td>How strongly the movement is applied. At Off the tail stands still.</td></tr>
+</table>
+<p>Turn Depth up for more movement, or to Off for the plain program, for example on gates and very tight rooms. High Spin and Wander together make the pitch waver, which is easiest to hear on piano and guitar.</p>
+
+<h2 id="a-options">7.5 Options menu</h2>
+<p>Click the gear at the top right. The choices under <b>All Instances</b> are shared by every VaporVisor; the ones under <b>This Instance</b> are not. Entries with an arrow open a submenu.</p>
+<table class="r">
+  <tr><th>Option</th><th>Applies to</th><th>What it does</th></tr>
+  <tr><td>Light Theme</td><td>every instance</td><td>Switches from the dark look to a light one. It works with every colour.</td></tr>
+  <tr><td>Colour: Auto</td><td>every instance</td><td>The default: the plugin takes the colour the set gives to the section of the program you load.</td></tr>
+  <tr><td>Colour: Blue, Sky, Cyan and 22 more</td><td>every instance</td><td>One colour for every section.</td></tr>
+  <tr><td>New Instances: Start With (the current program)</td><td>every instance</td><td>New instances start with the set and program you have open. <b>Start With The Default Program</b> clears the choice.</td></tr>
+  <tr><td>New Instances: Mix 100 % Wet</td><td>every instance</td><td>New instances start at 100&nbsp;% wet, for use on sends.</td></tr>
+  <tr><td>Weave: Smooth: 1.0, Fast: 0.5</td><td>this instance</td><td>How Weave moves between the takes; the number is the fade time in seconds. Smooth (the default) is an even fade once a second, never to the same take twice in a row. Fast fades every 48 blocks of 512 samples (0.512 s at 48&nbsp;kHz, less at higher sample rates), moves the level slightly and may stay on a take.</td></tr>
+  <tr><td>CPU: Large Blocks</td><td>this instance</td><td>Convolves in blocks of 2048 samples: much less CPU at small buffer sizes and the same sound, Weave included. Adds 2048 samples of latency (about 43 ms at 48 kHz), reported to the host.</td></tr>
+  <tr><td>CPU: Low CPU</td><td>this instance</td><td>Convolves in large blocks without Weave: less CPU, about 85 ms of latency (reported to the host).</td></tr>
+  <tr><td>CPU: Half Rate Convolution</td><td>this instance</td><td>Convolves at half the sample rate: less CPU, less top end. Useful at 88.2 kHz and above.</td></tr>
+  <tr><td>Surround: Crossfeed To Centre, Mono Input To Centre, Flip Side / Rear</td><td>surround tracks</td><td>See 9.2.</td></tr>
+  <tr><td>IR Pack</td><td>every instance</td><td>Writes all programs of the current set to one file, for faster loading (3.4).</td></tr>
+  <tr><td>About VaporVisor</td><td></td><td>The version, the credits and a link to the Vapor website.</td></tr>
+  <tr><td>Keep On Program Change</td><td>every instance</td><td>Control groups that keep their settings when you change program.</td></tr>
+</table>
+
+<h1 id="eq"><span class="num">8</span> Master Equaliser</h1>
+<p>Click <b>Master Equaliser</b> on the bottom bar to open it; the power icon beside it switches the whole equaliser on and off. It works on the reverb only, after every other stage, and each band has its own switch. Moving a control switches its band and the equaliser on. The filters follow analogue curves up to the top of the range, at every sample rate.</p>
+<figure class="panel"><img src="../img/cyan/panel-eq.webp" alt="Master Equaliser"></figure>
+<table class="keep r">
+  <tr><th>Band</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Lo Cut</td><td>20 Hz to 12 kHz</td><td>High-pass filter.</td></tr>
+  <tr><td>Low</td><td>20 Hz to 20 kHz, &plusmn;18 dB, Q 0.1 to 4</td><td>Shelf or bell, chosen with the two shape buttons.</td></tr>
+  <tr><td>Mid</td><td>20 Hz to 20 kHz, &plusmn;18 dB, Q 0.1 to 4</td><td>Bell.</td></tr>
+  <tr><td>High</td><td>20 Hz to 20 kHz, &plusmn;18 dB, Q 0.1 to 4</td><td>Shelf or bell.</td></tr>
+  <tr><td>Hi Cut</td><td>200 Hz to 20 kHz</td><td>Low-pass filter.</td></tr>
+</table>
+
+<h1 id="surround"><span class="num">9</span> Surround</h1>
+<p>Put VaporVisor on a track or bus with more than two channels and it becomes a surround reverb. Every speaker pair (front, wide, side, rear, height) gets its own true stereo reverb, and single speakers such as the centre get mono reverbs. Each plays its own decorrelated version of the program's response, with the same level, decay and tone, so the result is wide and enveloping and still folds down cleanly. The LFE channel passes through untouched.</p>
+<h2 id="layouts">9.1 Layouts and speaker rows</h2>
+<p>Supported outputs: LCR, quad, 5.0, 5.1, 6.0, 7.0, 7.1, 5.1.2, 5.0.4, 5.1.4, 7.0.2, 7.1.2, 7.0.4, 7.1.4, 7.0.6, 7.1.6, 9.0.4, 9.1.4, 9.0.6 and 9.1.6, in VST3 and CLAP (up to 16 channels). The input can be the same layout, a narrower one, stereo or mono. A mono source plays as a phantom centre in left and right, or from the centre speaker with Mono Input To Centre.</p>
+<p>The speakers are grouped in rows: <b>Front</b> (L, R), <b>Centre</b> (C), <b>Wide</b> (the wide pair of 9.x layouts), <b>Side</b> (the side pair of 7.x layouts), <b>Rear</b> (the surround pair of 5.x layouts, the rear pair of 7.x layouts) and <b>Height</b> (every overhead speaker). Each row has its own wet trim, delay and width (9.3).</p>
+<h2 id="propagation">9.2 Propagation and crossfeed</h2>
+<figure class="panel"><img src="../img/cyan/panel-surround.webp" alt="Surround page"></figure>
+<p>The Surround section appears in the Advanced Controls on a surround track. Propagation decides how the reverb of each speaker pair spreads into the others, as sound would in a room. The amount is set by Crossfeed (Off to +3 dB) and the time it takes by Crossfeed Delay (0 to 100 ms).</p>
+<table class="modes">
+  <tr><th>Propagation</th><th>What it does</th></tr>
+  <tr><td>Full Surround</td><td>Every speaker pair feeds every other at the crossfeed level. The most enveloping.</td></tr>
+  <tr><td>True-Stereo Planes</td><td>Each pair is its own true stereo reverb, with no crossfeed between pairs.</td></tr>
+  <tr><td>True-Stereo Planes + LCR</td><td>As above, but the centre and the front pair feed each other.</td></tr>
+  <tr><td>All Except L/R</td><td>Each speaker feeds only the speakers on its own side; left and right never mix.</td></tr>
+  <tr><td>Clustered Natural</td><td>Crossfeed falls by 6 dB each time the distance between two pairs doubles, so neighbours mix most.</td></tr>
+  <tr><td>Clustered Strong</td><td>As Natural, falling by 12 dB per doubling: a tighter image.</td></tr>
+  <tr><td>Clustered Localise</td><td>Only neighbouring pairs feed each other.</td></tr>
+  <tr><td>Propagation Off</td><td>No crossfeed at all, and each speaker plays only the reverb of its own input side.</td></tr>
+</table>
+<p>Three switches are in the options menu (the gear), under <b>Surround</b>:</p>
+<table class="keep r">
+  <tr><th>Option</th><th>Range</th><th>What it does</th></tr>
+  <tr><td>Crossfeed To Centre</td><td>on / off</td><td>The crossfeed also reaches the centre speaker. On by default.</td></tr>
+  <tr><td>Mono Input To Centre</td><td>on / off</td><td>A mono source plays from the centre speaker rather than a phantom centre in L and R.</td></tr>
+  <tr><td>Flip Side / Rear</td><td>on / off</td><td>Swaps the side and rear pairs, for hosts that order those channels the other way round.</td></tr>
+</table>
+<h2 id="surmeters">9.3 Surround meters and the wet mix</h2>
+<p>On a surround track the Levels card shows one meter per speaker row, with EARLY, LATE and VLF meters for all speakers below. The menu at the top of the card switches between five views: <b>Input</b> and <b>Output</b> meters per row, and <b>Wet Trim</b> (Off to +12 dB), <b>Wet Delay</b> (0 to 50 ms) and <b>Wet Width</b> (0 to 200&nbsp;%) per row as sliders. Width does not apply to the single centre speaker.</p>
+<figure><img src="../img/cyan/main-surround.webp" alt="Output meters per speaker row"><figcaption>Output meters per speaker row on a 7.1.4 track.</figcaption></figure>
+<figure><img src="../img/cyan/main-surround-wet.webp" alt="Wet Trim per speaker row"><figcaption>The Wet Trim view: one slider per speaker row.</figcaption></figure>
+
+<h1 id="presets"><span class="num">10</span> Preset files</h1>
+<p>A project saves every setting of VaporVisor by itself. To use settings in another project, or to share them, save them as a preset file: the button with the arrow pointing <b>up</b>, to the right of the program display, saves, and the one with the arrow pointing <b>down</b> loads.</p>
+<p>A preset file (<code>.vaporvisor</code>) holds the program and every control, surround settings included. The Weave style, Large Blocks, Low CPU, Half Rate and Keep On Program Change are not part of it. Loading a preset file sets every control, whatever Lock and Keep On Program Change say. The files go to <code>VaporVisor Presets</code> in your Documents folder unless you choose another place.</p>
+<p>A preset file belongs to a program of one set. If that set is not installed, VaporVisor names it (3.5).</p>
+
+<h1 id="tips"><span class="num">11</span> Tips and shortcuts</h1>
+<h2>Mouse</h2>
+<ul>
+  <li><b>Drag</b> a knob up or down; the pointer hides while you drag and comes back where it started.</li>
+  <li>Hold <b>Ctrl</b> (<b>Cmd</b> on macOS) while dragging or turning the wheel for fine adjustment.</li>
+  <li>The <b>mouse wheel</b> over a knob or slider changes it in small steps.</li>
+  <li><b>Double-click</b> a control to reset it. Most controls return to the program's starting value.</li>
+  <li><b>Hover</b> over any control for a moment to see what it does.</li>
+</ul>
+<h2>Getting a reverb to sit</h2>
+<ul>
+  <li>On a send, set Mix to 100&nbsp;% and balance with the send level; leave the Lock closed so programs keep that setting.</li>
+  <li>Use Pre-delay of 10 to 30 ms to keep a voice or instrument clear of its reverb, or sync it to the tempo.</li>
+  <li>Cut lows with the Master Equaliser's Lo Cut (100 to 200 Hz) to keep a mix clean, and raise Very Low Freq only where you want bloom.</li>
+  <li>The ducker in Late mode with a few dB of gain reduction keeps the early reflections around a vocal while the tail stays out of the way.</li>
+  <li>When many instances run, try Large Blocks first: it saves the most at small buffer sizes and sounds the same. Low CPU saves a little more but turns Weave off, and Half Rate helps at high sample rates.</li>
+</ul>
+
+<h1 id="credits"><span class="num">12</span> Credits and licences</h1>
+<p>VaporVisor is free software: you can redistribute it and modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose. The source code is at <a href="https://github.com/chmaha/vaporvisor">github.com/chmaha/vaporvisor</a>.</p>
+<ul>
+  <li><b>Concert7</b> by pschopen, GPL-3.0-or-later: convolution engine, decay rebuilding, early patterns, delay. <a href="https://github.com/pschopen/concert7">github.com/pschopen/concert7</a></li>
+  <li><b>Vapor</b> by chmaha, GPL-3.0-or-later: the generator that turns a set into impulse responses. <a href="https://github.com/chmaha/vapor">github.com/chmaha/vapor</a>. Vapor7 is modelled on the Bricasti M7, Vapor480 on the Lexicon 480L, and Vapor960 is based on measurements of 960L impulses. VaporVisor and the Vapor sets are not affiliated with or endorsed by Bricasti, Lexicon or Harman.</li>
+  <li><b>Sublime7</b> by chmaha, with pschopen as co-author, <b>Fabled480</b> and <b>Numinous960</b> by chmaha, all GPL-3.0-or-later: VaporVisor is made from them. <a href="https://github.com/chmaha/sublime7">github.com/chmaha/sublime7</a></li>
+  <li><b>FFTConvolver</b> and <b>AudioFFT</b> by HiFi-LoFi, MIT licence; AudioFFT's fallback FFT is based on Takuya Ooura's routines.</li>
+  <li><b>JUCE</b> 8, used under the AGPL-3.0; <b>clap-juce-extensions</b> and the <b>CLAP</b> SDK, MIT licence.</li>
+  <li><b>stb_truetype</b> by Sean Barrett, public domain or MIT.</li>
+  <li>Fonts <b>Fira Sans</b>, <b>Doto</b>, <b>Liberation Sans</b> and <b>League Spartan</b> (the title lettering), SIL Open Font License 1.1.</li>
+  <li>Colours from <b>Radix Colors</b>, MIT licence.</li>
+  <li>The interface, the processing after the convolution (ducker, Motion, Master Equaliser) and surround are by chmaha. Claude generated some of this code.</li>
+</ul>
+<p class="muted">VST is a registered trademark of Steinberg Media Technologies GmbH. Audio Unit and macOS are trademarks of Apple Inc. Bricasti, Lexicon, 480L and 960L are trademarks of their owners. All other names belong to their owners and are used only to describe compatibility and sources. Every installer carries the full licence texts.</p>
+</body>
+</html>
