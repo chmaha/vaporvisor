@@ -21,7 +21,7 @@ VaporVisor comes without reverbs. Download the data file of a set and drop it on
 | **Vapor960** | 115 | Halls, chambers, plates, ambiences, real places and effect spaces, based on measurements of 960L impulses | [10.5 MB](https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irdata) | [519 MB](https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irpack) |
 
 - **Dropped files** are copied to VaporVisor's own folder and checked from end to end. A damaged or incomplete file is refused.
-- **Sets from [Sublime7](https://github.com/chmaha/sublime7), [Fabled480](https://github.com/chmaha/fabled480) and [Numinous960](https://github.com/chmaha/numinous960)** are found by themselves and played where they are.
+- **Sets from [Sublime7](https://github.com/chmaha/sublime7)** and from the retired players Fabled480 and Numinous960 are found by themselves and played where they are.
 - **IR packs** hold every take ready made, so programs load faster; the sound is the same. A pack also plays without the data file, and **IR Pack** in the gear menu builds one.
 - **Any other Vapor file** plays too. If it carries no description, VaporVisor works out decay times, loudness and early patterns by itself.
 
