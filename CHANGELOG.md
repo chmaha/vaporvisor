@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.1
 
+- Switching between sets is immediate. Before, the window froze for up to half a second each time.
 - Fixed: if audio stopped during a program change, no other program was loaded until it ran again.
 - Fixed: in sets without a description, Decay Time could keep the value of the previous program, or forget its own when the set was removed and added again.
 
