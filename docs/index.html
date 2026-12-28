@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VaporVisor · free player for Vapor reverb sets</title>
-<meta name="description" content="VaporVisor is a free, open source true stereo and surround convolution reverb (VST3, CLAP, AU) that plays every Vapor set: drop an .irdata or .irpack file on the window and it is ready, with Weave, decay rebuilding, a Master Equaliser and surround up to 9.1.6.">
+<meta name="description" content="VaporVisor is a free, open source true stereo and surround convolution reverb (VST3, CLAP, AU) that plays every Vapor set: drop a set's .irdata file on the window and it is ready, with Weave, decay rebuilding, a Master Equaliser and surround up to 9.1.6.">
 <link rel="stylesheet" href="css/style.css">
 <script src="js/site.js"></script>
 </head>
@@ -38,7 +38,7 @@
   <div class="wrap">
     <div class="eyebrow">Free &amp; open source &middot; VST3 &middot; CLAP &middot; AU &middot; Linux, macOS, Windows</div>
     <h1>Every Vapor set,<br><em>in one reverb.</em></h1>
-    <p class="lead">VaporVisor plays any Vapor <b>.irdata</b> or <b>.irpack</b> file. Drop it on the window: it is checked, copied to the right folder and listed on the left, ready to play. Sets you already have with Sublime7, or with the retired Fabled480 and Numinous960, appear by themselves. Everything those three do is here: <b>Weave</b>, decay rebuilding, 32 early patterns, ducker, Motion, a Master Equaliser and surround up to 9.1.6.</p>
+    <p class="lead">VaporVisor plays any Vapor set from one small <b>.irdata</b> file. Drop it on the window: it is checked, copied to the right folder and listed on the left, ready to play. Sets you already have with Sublime7, or with the retired Fabled480 and Numinous960, appear by themselves. Everything those three do is here: <b>Weave</b>, decay rebuilding, 32 early patterns, ducker, Motion, a Master Equaliser and surround up to 9.1.6.</p>
     <div class="cta">
       <a class="btn primary" href="#download">Download</a>
       <a class="btn ghost" href="#sets">Get the sets</a>
@@ -73,7 +73,7 @@
       <div class="card">
         <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
         <h3>Drop a file, play it</h3>
-        <p>Drop <code>.irdata</code> or <code>.irpack</code> files on the window, or choose them with <b>Add File</b>. Each one is checked from end to end before it is accepted, and every open instance can use it at once.</p>
+        <p>Drop <code>.irdata</code> files on the window, or choose them with <b>Add File</b>. Each one is checked from end to end before it is accepted, and every open instance can use it at once.</p>
       </div>
       <div class="card">
         <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
@@ -143,7 +143,7 @@
       <ol class="legend" data-for="main-tour">
         <li data-n="1"><span class="n">1</span><div><b>Sets</b><span>Click a set to play it. The line below the name says how many programs it has and where it was found; a cross removes the ones you added.</span></div></li>
         <li data-n="2"><span class="n">2</span><div><b>Fold</b><span>Folds the list away to a narrow strip, and back.</span></div></li>
-        <li data-n="3"><span class="n">3</span><div><b>Add File</b><span>Chooses .irdata and .irpack files. Dropping them anywhere on the window does the same.</span></div></li>
+        <li data-n="3"><span class="n">3</span><div><b>Add File</b><span>Chooses .irdata files, and IR packs if you use them. Dropping them anywhere on the window does the same.</span></div></li>
         <li data-n="4"><span class="n">4</span><div><b>Section</b><span>Click for the menu of the sections in this set.</span></div></li>
         <li data-n="5"><span class="n">5</span><div><b>Program</b><span>Click for the list of programs in the section.</span></div></li>
         <li data-n="6"><span class="n">6</span><div><b>Previous / next</b><span>The arrows either side of the display step through every program of the set.</span></div></li>
@@ -235,30 +235,28 @@
     <div class="sec-head">
       <div class="eyebrow">Sets</div>
       <h2>Three free sets to start with</h2>
-      <p>VaporVisor comes without reverbs. Download the <code>.irdata</code> file of a set and drop it on the window. No audio is stored in it: VaporVisor generates each program when you choose it.</p>
+      <p>VaporVisor comes without reverbs. Download the <code>.irdata</code> file of a set and drop it on the window. That one file is all you need. No audio is stored in it: VaporVisor generates each program when you choose it.</p>
     </div>
     <div class="cats sets">
       <div class="card cat">
         <div class="shot"><img src="img/sets/vapor7.webp" alt="Vapor7 in VaporVisor" width="1922" height="618" loading="lazy"></div>
         <div class="count">221</div><h3>Vapor7</h3><p>Halls, plates, rooms, chambers, ambiences and spaces, modelled on the Bricasti M7.</p>
         <a class="btn primary" href="https://github.com/chmaha/vapor/releases/download/vapor7-1.0/Vapor7.irdata">Vapor7.irdata, 12.8 MB</a>
-        <p class="note">Optional: the <a href="https://github.com/chmaha/vapor/releases/download/vapor7-1.0/Vapor7.irpack">IR pack</a>, 1.4 GB. Comes with <a href="https://chmaha.github.io/sublime7/">Sublime7</a>.</p>
+        <p class="note">Comes with <a href="https://chmaha.github.io/sublime7/">Sublime7</a>.</p>
       </div>
       <div class="card cat">
         <div class="shot"><img src="img/sets/vapor480.webp" alt="Vapor480 in VaporVisor" width="1922" height="618" loading="lazy"></div>
         <div class="count">94</div><h3>Vapor480</h3><p>Halls, plates, rooms, ambiences and wild spaces, modelled on the Lexicon 480L.</p>
         <a class="btn primary" href="https://github.com/chmaha/vapor/releases/download/vapor480-1.0/Vapor480.irdata">Vapor480.irdata, 9.2 MB</a>
-        <p class="note">Optional: the <a href="https://github.com/chmaha/vapor/releases/download/vapor480-1.0/Vapor480.irpack">IR pack</a>, 683 MB.</p>
       </div>
       <div class="card cat">
         <div class="shot"><img src="img/sets/vapor960.webp" alt="Vapor960 in VaporVisor" width="1922" height="618" loading="lazy"></div>
         <div class="count">115</div><h3>Vapor960</h3><p>Halls, chambers, plates, ambiences, real places and effect spaces, based on measurements of 960L impulses.</p>
         <a class="btn primary" href="https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irdata">Vapor960.irdata, 10.5 MB</a>
-        <p class="note">Optional: the <a href="https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irpack">IR pack</a>, 519 MB.</p>
       </div>
     </div>
     <div class="engine-notes preset-notes">
-      <div><b>Data or pack?</b><span>The small <code>.irdata</code> file is all you need. An <code>.irpack</code> holds every take ready made: programs start sooner, the sound is the same. It also plays without the data file, and VaporVisor can build it for you.</span></div>
+      <div><b>Do I need the IR pack?</b><span>No. An <code>.irpack</code> holds the same programs ready made, so they load faster; the sound is the same. It is worth its size only if you try out many programs, your computer is old, slow or busy, or your projects use many instances. VaporVisor can build it from the data file, or download it: <a href="https://github.com/chmaha/vapor/releases/download/vapor7-1.0/Vapor7.irpack">Vapor7, 1.4 GB</a>, <a href="https://github.com/chmaha/vapor/releases/download/vapor480-1.0/Vapor480.irpack">Vapor480, 683 MB</a> or <a href="https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irpack">Vapor960, 519 MB</a>.</span></div>
       <div><b>Already installed?</b><span>Sets that came with Sublime7, or with the retired Fabled480 and Numinous960, are found and played where they are. Nothing is copied or changed.</span></div>
       <div><b>Any Vapor file</b><span>Sets can carry a description with names, sections, colours and starting values. Without one, VaporVisor works out decay times, loudness and early patterns by itself.</span></div>
       <div><b>Checked first</b><span>Every file has a checksum. A damaged or incomplete download is refused with a message, and nothing is left behind.</span></div>

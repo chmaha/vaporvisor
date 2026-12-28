@@ -24,7 +24,7 @@
   <h1>Vapor<span>Visor</span></h1>
   <p class="sub">Convolution Reverb</p>
   <p class="weave">Vapor<span class="bar">|</span>Weave technology</p>
-  <p class="tag">One reverb for every Vapor set: drop an .irdata or .irpack file on the window and play it, alive with Weave, rebuilt to any decay, shaped with one page of advanced controls and a Master Equaliser, with surround up to 9.1.6. Free and open source.</p>
+  <p class="tag">One reverb for every Vapor set: drop a set's .irdata file on the window and play it, alive with Weave, rebuilt to any decay, shaped with one page of advanced controls and a Master Equaliser, with surround up to 9.1.6. Free and open source.</p>
   <img src="../img/cyan/hero.webp" alt="VaporVisor">
   <div class="foot"><span>VST3 &middot; CLAP &middot; AU</span><span>Linux &middot; Windows &middot; macOS</span></div>
 </section>
@@ -117,7 +117,7 @@
 </table>
 <p>All releases are at <a href="https://github.com/chmaha/vapor/releases">github.com/chmaha/vapor/releases</a>. If you have Sublime7, or one of the retired players Fabled480 and Numinous960, installed, you already have its set: VaporVisor finds it and plays it from where it is.</p>
 <h2 id="add">3.2 Adding files</h2>
-<p>Drop one or more <code>.irdata</code> or <code>.irpack</code> files anywhere on the window, or click <b>Add File</b> below the set list and choose them.</p>
+<p>Drop one or more <code>.irdata</code> files anywhere on the window, or click <b>Add File</b> below the set list and choose them. The <code>.irdata</code> file is all a set needs. IR packs (3.4) are added the same way, if you want them.</p>
 <figure><img src="../img/window/drop.webp" alt="Dropping a file on the window"><figcaption>Files can be dropped anywhere on the window.</figcaption></figure>
 <p>VaporVisor copies each file to its own folder and checks the copy from end to end. A damaged, incomplete or foreign file is refused with a message, and nothing of it is kept. Your original file stays where it is, so you can delete it afterwards. Every open instance can use the new set at once.</p>
 <table class="keep">
@@ -135,14 +135,14 @@
   <li>Point at a set you added and click the <b>cross</b> to remove it. VaporVisor asks first, then moves its own copy to the trash. Sets that belong to another player have no cross and are never changed.</li>
 </ul>
 <h2 id="pack">3.4 IR packs</h2>
-<p>VaporVisor generates each program when you choose it, so the <code>.irdata</code> file is all you need. An <b>IR pack</b> (<code>.irpack</code>) holds every take of every program ready made. With it, programs load almost at once. The sound is the same.</p>
-<p>An IR pack is worth having if:</p>
+<p><b>You do not need an IR pack.</b> The <code>.irdata</code> file holds the whole set, and VaporVisor generates each program from it when you choose it. An IR pack (<code>.irpack</code>) holds the same programs ready made, so they load faster. The programs and the sound are the same.</p>
+<p>It is worth its size only if:</p>
 <ul>
-  <li>you browse a lot of programs and want each one to play sooner</li>
-  <li>your computer is slow, or busy when you change programs</li>
+  <li>you try out many programs and want each one to start sooner</li>
+  <li>your computer is old or slow, or busy when you change programs</li>
   <li>your projects use many instances, so they open sooner</li>
 </ul>
-<p>There are two ways to get one:</p>
+<p>Once a program has loaded, the pack makes no difference. There are two ways to get one:</p>
 <ul>
   <li><b>Download it</b> and drop it on the window: <a href="https://github.com/chmaha/vapor/releases/download/vapor7-1.0/Vapor7.irpack">Vapor7.irpack</a> (1.4 GB), <a href="https://github.com/chmaha/vapor/releases/download/vapor480-1.0/Vapor480.irpack">Vapor480.irpack</a> (683 MB) or <a href="https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irpack">Vapor960.irpack</a> (519 MB).</li>
   <li><b>Build it:</b> choose the set, then <b>IR Pack</b> in the options menu, and click <b>Build IR Pack</b>. This takes ten minutes or more. You can keep playing, and close the window: it goes on while an instance of VaporVisor is open. <b>Stop</b> keeps the finished programs, and <b>Carry On</b> continues from there.</li>
