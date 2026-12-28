@@ -201,10 +201,12 @@ private:
     std::atomic<bool> rebuildRequested { false };
     std::atomic<bool> building { false };
     static constexpr double kSettleMs = 150.0;
+    static constexpr double kStalledMs = 400.0;
     std::atomic<double> lastRequestMs { 0.0 };
     std::atomic<bool> upgradePending { false };
-    std::atomic<bool> setsChanged { false }, silenced { false }, decayWanted { false };
-    std::atomic<float> measuredDecay { -1.0f };
+    std::atomic<bool> setsChanged { false }, silenced { false };
+    juce::String decayWantedFor, decayMeasuredFor;
+    float measuredDecay = 0.0f;
     void syncProgramParameters();
     void applyProgramParameters();
     std::atomic<int> syncingProgram { 0 };

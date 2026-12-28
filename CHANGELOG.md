@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Fixed: in sets that give no decay times, the program in use could forget its own decay time when its set was removed and added again.
+- Fixed: if audio stopped during a program change, no other program was loaded until it ran again.
+- Fixed: in sets without a description, Decay Time could keep the value of the previous program, or forget its own when the set was removed and added again.
 
 ## 1.0.0
 

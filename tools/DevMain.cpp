@@ -1,6 +1,7 @@
 // VaporVisor - true stereo convolution reverb
 // Copyright (C) 2026 chmaha, GPL-3.0-or-later
 
+#include <set>
 #include <juce_core/juce_core.h>
 #include <juce_events/juce_events.h>
 #include <juce_dsp/juce_dsp.h>
@@ -2334,6 +2335,81 @@ int plain (const File& data)
     return failures;
 }
 
+int decays (const File& data, const File& work)
+{
+    int failures = 0, checks = 0;
+    auto check = [&] (bool ok, const String& m) { ++checks; if (! ok) { ++failures; std::cout << "FAIL " << m << std::endl; } };
+    MessageManager::getInstance();
+    if (! visor::SetFiles::userFolder().isAChildOf (work)) { std::cout << "FAIL set XDG_DATA_HOME inside " << work.getFullPathName() << std::endl; return 1; }
+    auto pump = [] (int ms) { MessageManager::getInstance()->runDispatchLoopUntil (ms); };
+    visor::VisorProcessor proc;
+    proc.setPlayConfigDetails (2, 2, 48000.0, 512);
+    proc.prepareToPlay (48000.0, 512);
+    auto& importer = proc.getShared().getImporter();
+    importer.add ({ data });
+    while (importer.isBusy()) Thread::sleep (5);
+    pump (150);
+    AudioBuffer<float> buf (2, 512);
+    MidiBuffer midi;
+    auto shown = [&] { return proc.getAPVTS().getRawParameterValue (ParamID::decay)->load(); };
+    const auto lib = proc.library();
+    const auto& programs = lib->getPrograms();
+    check (programs.size() > 1, "the set is open");
+    std::set<int> seen;
+    for (size_t i = 0; i < programs.size(); i += std::max<size_t> (1, programs.size() / 8))
+    {
+        proc.selectPreset (programs[i].id, true);
+        const auto start = Time::getMillisecondCounter();
+        int known = -1, displayed = -1;
+        for (int k = 0; k < 3000 && (k < 20 || displayed < 0 || proc.getStatus().loading); ++k)
+        {
+            pump (10);
+            buf.clear();
+            proc.processBlock (buf, midi);
+            const float own = programs[i].decay->load();
+            if (known < 0 && own > 0.0f) known = (int) (Time::getMillisecondCounter() - start);
+            if (displayed < 0 && own > 0.0f && std::abs (shown() - own) < 0.02f + 0.01f * own) displayed = (int) (Time::getMillisecondCounter() - start);
+        }
+        const float own = programs[i].decay->load();
+        std::cout << programs[i].category << " " << programs[i].name << " | own " << own << " s, shown " << shown() << " s, known after " << known << " ms, shown after " << displayed << " ms" << std::endl;
+        check (own > 0.0f && std::abs (shown() - own) < 0.02f + 0.01f * own, programs[i].name + " shows its own decay time");
+        seen.insert (roundToInt (shown() * 100.0f));
+    }
+    check (seen.size() > 3, "decay times differ");
+
+    std::vector<const visor::Program*> brief;
+    for (const auto& p : programs) if (lib->getBank()->earlyFrames (p.index) > 0) brief.push_back (&p);
+    std::stable_sort (brief.begin(), brief.end(), [&] (auto* x, auto* y) { return lib->getBank()->earlyFrames (x->index) < lib->getBank()->earlyFrames (y->index); });
+    brief.resize (std::min<size_t> (brief.size(), 24));
+    Random random (1);
+    for (const bool playing : { true, false })
+    {
+        int wrong = 0, hops = 0;
+        auto idle = [&] (int ms) { pump (ms); if (playing) for (int k = 0; k < 4; ++k) { buf.clear(); proc.processBlock (buf, midi); } };
+        const auto until = Time::getMillisecondCounter() + 14000;
+        for (; Time::getMillisecondCounter() < until; ++hops)
+        {
+            if (hops % 12 == 0) for (auto* p : brief) if (p->info.decay <= 0.0f) *p->decay = 0.0f;
+            proc.selectPreset (brief[(size_t) random.nextInt ((int) brief.size())]->id, true);
+            const auto pause = Time::getMillisecondCounterHiRes() + random.nextInt (260);
+            while (Time::getMillisecondCounterHiRes() < pause) idle (1);
+            if (! playing) { buf.clear(); proc.processBlock (buf, midi); }
+            const auto* last = brief[(size_t) random.nextInt ((int) brief.size())];
+            proc.selectPreset (last->id, true);
+            const auto given = Time::getMillisecondCounter() + 4000;
+            for (int k = 0; Time::getMillisecondCounter() < given && (k < 12 || last->decay->load() <= 0.0f); ++k) idle (5);
+            idle (40);
+            const float own = last->decay->load();
+            if (own > 0.0f && std::abs (shown() - own) < 0.02f + 0.01f * own) continue;
+            if (++wrong <= 3) std::cout << "  " << last->name << ": own " << own << " s, shown " << shown() << " s" << std::endl;
+        }
+        check (wrong == 0, String (wrong) + " of " + String (hops) + " quick changes left a wrong decay time, audio " + (playing ? "playing" : "stopped"));
+        std::cout << hops << " quick changes, audio " << (playing ? "playing" : "stopped") << std::endl;
+    }
+    std::cout << checks << " checks, " << failures << " failures" << std::endl;
+    return failures;
+}
+
 int empty (const File& work)
 {
     int failures = 0, checks = 0;
@@ -2484,6 +2560,7 @@ int main (int argc, char* argv[])
     if (cmd == "measure") return setcheck::measure (File (args[1]), opt ("--part", "0").getIntValue(), std::max (1, opt ("--parts", "1").getIntValue()));
     if (cmd == "files") return setcheck::files (File (args[1]), opt ("--pack", "").isNotEmpty() ? File (opt ("--pack", "")) : File(), File (opt ("--work", "")));
     if (cmd == "plain") return setcheck::plain (File (args[1]));
+    if (cmd == "decays") return setcheck::decays (File (args[1]), File (opt ("--work", "")));
     if (cmd == "empty") return setcheck::empty (File (opt ("--work", "")));
     if (cmd == "build") return setcheck::build (File (args[1]), opt ("--out", "").isNotEmpty() ? File (opt ("--out", "")) : File());
     if (cmd == "pictures") return setcheck::pictures (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/pictures")), opt ("--scale", "1").getFloatValue());

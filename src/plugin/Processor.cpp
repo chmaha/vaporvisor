@@ -960,7 +960,11 @@ void VisorProcessor::requestRebuild()
 
 bool VisorProcessor::loadPlanes (const std::shared_ptr<const BuiltIR>& built)
 {
-    auto abort = [this] { return abortBuild.load() || builder->threadShouldExit(); };
+    const double start = Time::getMillisecondCounterHiRes();
+    auto abort = [this, start] {
+        return abortBuild.load() || builder->threadShouldExit()
+            || (rebuildRequested.load() && Time::getMillisecondCounterHiRes() - start > kStalledMs);
+    };
     const int np = (int) planes.size();
     if (np == 1)
         return planes.front()->engine.loadIR (built, abort);
@@ -1136,14 +1140,19 @@ void VisorProcessor::buildNow()
         }
     }
 
-    if (decayWanted.exchange (false))
-        if (const float own = program->decay->load(); own > 0.0f)
+    if (const float own = program->decay->load(); own > 0.0f)
+    {
+        const ScopedLock sl (statusLock);
+        if (decayWantedFor == id)
         {
             auto* decay = apvts.getParameter (ParamID::decay);
             dp.decay = decay->convertFrom0to1 (decay->convertTo0to1 (own));
             measuredDecay = dp.decay;
+            decayMeasuredFor = id;
+            decayWantedFor = {};
             triggerAsyncUpdate();
         }
+    }
     const float shownDecay = dp.decay, shownEr = dp.erRolloffHz, shownLate = dp.lateRolloffHz;
     vlfShare = vlfMeterShare (dp.vlfDb, program->info);
     toPresetRelative (dp, *program, lib->set(), source->nativeRT);
@@ -1233,7 +1242,13 @@ void VisorProcessor::handleAsyncUpdate()
 
     if (setsChanged.exchange (false)) followSets();
 
-    if (const float decay = measuredDecay.exchange (-1.0f); decay > 0.0f)
+    float decay = 0.0f;
+    {
+        const ScopedLock sl (statusLock);
+        if (decayMeasuredFor.isNotEmpty() && decayMeasuredFor == presetId) decay = measuredDecay;
+        decayMeasuredFor = {};
+    }
+    if (decay > 0.0f)
         if (auto* p = apvts.getParameter (ParamID::decay)) p->setValueNotifyingHost (p->convertTo0to1 (decay));
 
     if (programAutomationPending.exchange (false))
@@ -1305,10 +1320,13 @@ float VisorProcessor::factoryValue (const String& paramID) const
 
 void VisorProcessor::applyFactorySettings (const Program& program, GroupMask keep)
 {
+    const bool measured = program.decay->load() > 0.0f;
     for (const auto& [id, value] : factoryValues (program, held->set()))
         if (auto* p = apvts.getParameter (id); (keep & groupBit (groupOf (id))) == 0)
             if (const float v = p->convertTo0to1 (value); p->getValue() != v) p->setValueNotifyingHost (v);
-    decayWanted = program.decay->load() <= 0.0f && (keep & groupBit (ParamGroup::Decay)) == 0;
+    const ScopedLock sl (statusLock);
+    decayWantedFor = ! measured && (keep & groupBit (ParamGroup::Decay)) == 0 ? program.id : String();
+    decayMeasuredFor = {};
 }
 
 void VisorProcessor::selectPreset (const String& id, bool userAction)
@@ -1487,8 +1505,11 @@ void VisorProcessor::applyStateTree (ValueTree tree)
 {
     const auto id = tree.getProperty ("presetId").toString();
     applyParameters (tree, 0, false);
-    decayWanted = false;
-    measuredDecay = -1.0f;
+    {
+        const ScopedLock sl (statusLock);
+        decayWantedFor = {};
+        decayMeasuredFor = {};
+    }
     if (id.isNotEmpty()) holdPreset (id, tree.getProperty ("setName").toString(), tree.getProperty ("presetName").toString());
     syncProgramParameters();
     requestRebuild();
