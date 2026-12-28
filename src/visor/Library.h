@@ -57,5 +57,6 @@ private:
 std::shared_ptr<concert7::SourceIR> loadProgram (const Library& library, const Program& program, double hostRate, juce::String& error,
                                                  bool allTakes = true, const StopCheck& stop = {}, const Program* levelsFrom = nullptr);
 
+void noteDecay (const Program& program, const concert7::SourceIR& source);
 float matchedLevelDb (const Channels& head, const Channels& tail);
 }

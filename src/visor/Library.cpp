@@ -149,6 +149,11 @@ float matchedLevelDb (const Channels& head, const Channels& tail)
     return (float) std::max (kPinkTargetDb - 10.0 * std::log10 (pinkGain * pinkGain * pink + 1e-30), kLeastWhiteDb - 10.0 * std::log10 (white + 1e-30));
 }
 
+void noteDecay (const Program& program, const concert7::SourceIR& source)
+{
+    if (program.decay->load() <= 0.0f) *program.decay = jlimit (kMinDecay, kMaxDecay, std::round (source.nativeRT * 100.0f) / 100.0f);
+}
+
 std::shared_ptr<concert7::SourceIR> loadProgram (const Library& library, const Program& program, double hostRate, String& error,
                                                  bool allTakes, const StopCheck& stop, const Program* levelsFrom)
 {
@@ -164,7 +169,7 @@ std::shared_ptr<concert7::SourceIR> loadProgram (const Library& library, const P
     if (std::isnan (program.level->load())) *program.level = matchedLevelDb (head, tail);
     auto src = concert7::makeSourceIR (std::move (head), std::move (tail), {}, true, rate, hostRate, program.name, leveled.level->load(), 1.0f, false);
     src->presetId = program.sourceId;
-    if (program.decay->load() <= 0.0f) *program.decay = jlimit (kMinDecay, kMaxDecay, std::round (src->nativeRT * 100.0f) / 100.0f);
+    noteDecay (program, *src);
     if (! allTakes) return src;
     VaporTakes takes;
     takes.start (program.bank, program.index, library.set().referenceRate, levels, src);

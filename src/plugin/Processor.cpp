@@ -1115,6 +1115,7 @@ void VisorProcessor::buildNow()
         status.nativeRT = loaded->nativeRT;
         status.fileRate = loaded->fileRate;
     }
+    noteDecay (*program, *source);
 
     const int pattern = roundToInt (param (ParamID::erPattern));
     const auto* donor = pattern > 0 && pattern - 1 != program->info.pattern ? lib->patternDonor (pattern - 1) : nullptr;

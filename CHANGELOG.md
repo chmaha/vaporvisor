@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: in sets that give no decay times, the program in use could forget its own decay time when its set was removed and added again.
+
 ## 1.0.0
 
 - First release. VaporVisor plays every Vapor set, with the controls, Weave, Motion, Master Equaliser and surround of Sublime7, Fabled480 and Numinous960.

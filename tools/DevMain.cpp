@@ -2292,6 +2292,8 @@ int files (const File& data, const File& pack, const File& work)
         const double fromPack = energy();
         std::cout << "  pack " << fromPack << ", data " << before << std::endl;
         check (std::abs (fromPack - before) < 0.02 * before, "pack and data sound alike");
+        const auto* again = proc.library()->find (chosen);
+        check (again != nullptr && again->decay->load() > 0.0f, "the program knows its decay after the set returns");
         check ((int) proc.library()->getPrograms().size() == (int) programs.size(), "the pack has the same programs");
         settled();
     }
