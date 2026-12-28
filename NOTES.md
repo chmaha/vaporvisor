@@ -42,7 +42,7 @@ Each block is `[4 letters][i64 length][u32 CRC-32][content]`. `META` is optional
 
 ## Where sets are found
 
-The folders `VaporVisor`, `Sublime7`, `Fabled480` and `Numinous960` in the user's data folder and the system's. A data file and a pack with the same id are one entry.
+The folders `VaporVisor`, `Sublime7`, `Fabled480` and `Numinous960` in the user's data folder and the system's. A data file and a pack with the same id are one entry. `SetFiles` keeps every opened set in memory for all instances, and `openAll` opens the rest in the background when a window opens.
 
 ## Checks
 
@@ -50,6 +50,7 @@ Build `VaporVisorDev`, then run it with `HOME` and `XDG_DATA_HOME` set to scratc
 
 - `empty --work <folder>`: no set installed. This one runs on every release build.
 - `files <data> --work <folder> [--pack <file>]`: damaged files, import, sessions, automation, removal, pack alone and together. The work folder must hold a file named `vaporvisor-check`.
+- `switching --work <folder>`: time to switch between the sets in the scratch data folder, and the memory they take.
 - `decays <data> --work <folder>`: every program shows its own decay time, also after quick changes and with audio stopped. Use a file without a description and one with.
 - `plain <data>`: a data file without a description. `build <data> [--out <pack>]`: size estimate, and a whole pack compared with its data.
 - `plugin`, `gui`, `surround`, `sursweep --quick`, `weave`, `eq`, `motion`, `live`, `blocks`, `vst3 --path <file>`: need a set in the scratch data folder. `motion` expects one that starts with Motion on, such as Vapor960. With a pack beside the data file they finish in seconds.

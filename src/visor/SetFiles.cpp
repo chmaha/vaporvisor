@@ -111,7 +111,7 @@ SetFiles::Found SetFiles::lookOnce (const File& file)
 
 void SetFiles::rescan()
 {
-    std::lock_guard<std::mutex> lk (lock);
+    std::unique_lock<std::mutex> lk (lock);
     std::vector<SetEntry> next;
     struct Item { File file; Found found; bool own; String place; };
     std::vector<Item> packs;
@@ -127,6 +127,8 @@ void SetFiles::rescan()
             SetEntry e;
             e.id = f.id; e.name = f.name; e.place = place.name;
             e.data = file;
+            e.dataSize = file.getSize();
+            e.dataTime = file.getLastModificationTime().toMilliseconds();
             e.ownData = mine;
             e.programs = f.programs;
             e.packSum = f.packSum;
@@ -154,6 +156,13 @@ void SetFiles::rescan()
     }
     std::sort (next.begin(), next.end(), [] (const SetEntry& a, const SetEntry& b) { return a.name.compareNatural (b.name) < 0; });
     sets = std::move (next);
+    StringArray ids;
+    for (const auto& e : sets) ids.add (e.id);
+    lk.unlock();
+    {
+        std::lock_guard<std::mutex> open (openLock);
+        for (auto it = opened.begin(); it != opened.end();) it = ids.contains (it->first) ? std::next (it) : opened.erase (it);
+    }
     ++changes;
 }
 
@@ -179,24 +188,51 @@ std::shared_ptr<const Library> SetFiles::open (const String& id, String& error)
 {
     SetEntry entry;
     if (! find (id, entry)) return nullptr;
-    std::lock_guard<std::mutex> lk (openLock);
-    if (const auto it = opened.find (id); it != opened.end())
-        if (auto library = it->second.library.lock(); library != nullptr)
+    std::shared_ptr<Opened> from;
+    {
+        std::lock_guard<std::mutex> lk (openLock);
+        auto& now = opened[id];
+        if (now != nullptr && ! now->entry.sameFiles (entry))
         {
-            if (it->second.entry.sameFiles (entry)) return library;
+            std::lock_guard<std::mutex> busy (now->lock);
             String problem;
-            if (entry.data != File() && it->second.entry.data == entry.data && it->second.entry.packSum == entry.packSum && entry.pack != File()
-                && library->getBank()->usePack (VaporPack::open (entry.pack, problem)))
-            {
-                it->second.entry = entry;
-                return library;
-            }
+            if (now->library != nullptr && entry.data != File() && entry.pack != File() && now->entry.sameData (entry)
+                && now->library->getBank()->usePack (VaporPack::open (entry.pack, problem)))
+                now->entry = entry;
+            else
+                now = nullptr;
         }
-    auto bank = VaporBank::open (entry.data, entry.pack, error);
-    if (bank == nullptr) return nullptr;
-    auto library = std::make_shared<const Library> (std::move (bank));
-    opened[id] = { entry, library };
-    return library;
+        if (now == nullptr)
+        {
+            now = std::make_shared<Opened>();
+            now->entry = entry;
+        }
+        from = now;
+    }
+    std::lock_guard<std::mutex> lk (from->lock);
+    if (from->library == nullptr)
+        if (auto bank = VaporBank::open (entry.data, entry.pack, error); bank != nullptr)
+            from->library = std::make_shared<const Library> (std::move (bank));
+    return from->library;
+}
+
+void SetFiles::openAll()
+{
+    if (! isThreadRunning()) startThread (Priority::low);
+}
+
+void SetFiles::run()
+{
+    for (int seenChanges = -1; seenChanges != revision() && ! threadShouldExit();)
+    {
+        seenChanges = revision();
+        for (const auto& e : list())
+        {
+            if (threadShouldExit()) return;
+            String error;
+            open (e.id, error);
+        }
+    }
 }
 
 String SetFiles::remove (const String& id)

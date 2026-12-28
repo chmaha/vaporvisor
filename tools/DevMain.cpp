@@ -2410,6 +2410,40 @@ int decays (const File& data, const File& work)
     return failures;
 }
 
+int switching (const File& work)
+{
+    int failures = 0;
+    if (! visor::SetFiles::userFolder().isAChildOf (work)) { std::cout << "FAIL set XDG_DATA_HOME inside " << work.getFullPathName() << std::endl; return 1; }
+    auto pump = [] (int ms) { MessageManager::getInstance()->runDispatchLoopUntil (ms); };
+    visor::VisorProcessor proc;
+    proc.setPlayConfigDetails (2, 2, 48000.0, 512);
+    proc.prepareToPlay (48000.0, 512);
+    settle (proc, 512, 48000.0);
+    auto memory = [] { return File ("/proc/self/status").loadFileAsString().fromFirstOccurrenceOf ("VmRSS:", false, false).upToFirstOccurrenceOf ("\n", false, false).trim(); };
+    std::cout << "memory before the window opens " << memory() << std::endl;
+    const auto list = proc.getShared().getSets().list();
+    std::unique_ptr<visor::VisorEditor> ed (dynamic_cast<visor::VisorEditor*> (proc.createEditor()));
+    pump (3000);
+    std::cout << "memory with every set open " << memory() << std::endl;
+    for (int round = 0; round < 2; ++round)
+        for (const auto& e : list)
+        {
+            if (proc.getSetId() == e.id) continue;
+            const auto t0 = Time::getMillisecondCounterHiRes();
+            const auto problem = proc.selectSet (e.id);
+            const auto t1 = Time::getMillisecondCounterHiRes();
+            ed->tick();
+            const auto t2 = Time::getMillisecondCounterHiRes();
+            AudioBuffer<float> buf (2, 512);
+            MidiBuffer midi;
+            for (int k = 0; k < 1500 && (k < 5 || proc.getStatus().loading); ++k) { pump (4); buf.clear(); proc.processBlock (buf, midi); }
+            std::cout << e.name << ": opened in " << String (t1 - t0, 1) << " ms, window " << String (t2 - t1, 1) << " ms, reverb after " << String (Time::getMillisecondCounterHiRes() - t0, 0) << " ms" << std::endl;
+            if (problem.isNotEmpty() || t1 - t0 > 40.0) { ++failures; std::cout << "FAIL " << (problem.isNotEmpty() ? problem : String ("slow switch")) << std::endl; }
+        }
+    std::cout << failures << " failures" << std::endl;
+    return failures;
+}
+
 int empty (const File& work)
 {
     int failures = 0, checks = 0;
@@ -2561,6 +2595,7 @@ int main (int argc, char* argv[])
     if (cmd == "files") return setcheck::files (File (args[1]), opt ("--pack", "").isNotEmpty() ? File (opt ("--pack", "")) : File(), File (opt ("--work", "")));
     if (cmd == "plain") return setcheck::plain (File (args[1]));
     if (cmd == "decays") return setcheck::decays (File (args[1]), File (opt ("--work", "")));
+    if (cmd == "switching") return setcheck::switching (File (opt ("--work", "")));
     if (cmd == "empty") return setcheck::empty (File (opt ("--work", "")));
     if (cmd == "build") return setcheck::build (File (args[1]), opt ("--out", "").isNotEmpty() ? File (opt ("--out", "")) : File());
     if (cmd == "pictures") return setcheck::pictures (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/pictures")), opt ("--scale", "1").getFloatValue());

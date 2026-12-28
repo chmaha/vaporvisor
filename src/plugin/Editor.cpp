@@ -98,6 +98,7 @@ VisorEditor::~VisorEditor()
 
 void VisorEditor::buildBank()
 {
+    proc.getShared().getSets().openAll();
     names.clear();
     cats.clear();
     catPtrs.clear();

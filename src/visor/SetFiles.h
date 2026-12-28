@@ -20,14 +20,19 @@ struct SetEntry
     bool ownData = false, ownPack = false;
     int programs = 0;
     juce::uint32 packSum = 0;
+    juce::int64 dataSize = 0, dataTime = 0;
 
     bool own() const { return ownData || ownPack; }
-    bool sameFiles (const SetEntry& o) const { return data == o.data && pack == o.pack && packSum == o.packSum; }
+    bool sameData (const SetEntry& o) const { return data == o.data && packSum == o.packSum && dataSize == o.dataSize && dataTime == o.dataTime; }
+    bool sameFiles (const SetEntry& o) const { return sameData (o) && pack == o.pack; }
 };
 
-class SetFiles
+class SetFiles : private juce::Thread
 {
 public:
+    SetFiles() : Thread ("VaporVisor sets") {}
+    ~SetFiles() override { stopThread (20000); }
+
     static juce::File userFolder();
     static bool isSetFile (const juce::File& file) { return file.hasFileExtension ("irdata;irpack"); }
 
@@ -35,6 +40,7 @@ public:
     std::vector<SetEntry> list() const;
     bool find (const juce::String& id, SetEntry& entry) const;
     std::shared_ptr<const Library> open (const juce::String& id, juce::String& error);
+    void openAll();
     juce::String remove (const juce::String& id);
     int revision() const { return changes.load(); }
 
@@ -48,7 +54,9 @@ private:
     };
     struct Place { juce::File folder; juce::String name; };
     struct Seen { juce::int64 size = 0; juce::Time changed; Found found; };
-    struct Opened { SetEntry entry; std::weak_ptr<const Library> library; };
+    struct Opened { SetEntry entry; std::mutex lock; std::shared_ptr<const Library> library; };
+
+    void run() override;
 
     static std::vector<Place> places();
     static Found look (const juce::File& file);
@@ -58,7 +66,7 @@ private:
     std::mutex openLock;
     std::vector<SetEntry> sets;
     std::map<juce::String, Seen> seen;
-    std::map<juce::String, Opened> opened;
+    std::map<juce::String, std::shared_ptr<Opened>> opened;
     std::atomic<int> changes { 0 };
 };
 
