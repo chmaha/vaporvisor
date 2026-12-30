@@ -383,15 +383,9 @@ void VisorProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
         prepared = true;
     }
 
-    rebuildRequested = false;
     lastRequestMs = Time::getMillisecondCounterHiRes();
-    if (library()->empty() || ! isNonRealtime())
-    {
-        rebuildRequested = true;
-        builder->trigger();
-    }
-    else
-        buildNow();
+    rebuildRequested = true;
+    builder->trigger();
     setLatencySamples (chunk);
 }
 

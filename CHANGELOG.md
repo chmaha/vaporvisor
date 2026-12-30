@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- Fixed: in REAPER, the VST3 version could freeze for several seconds each time it was added or a project was opened while the audio device was closed or missing. The CLAP version was not affected there.
+
 ## 1.0.1
 
 - Switching between sets is immediate. Before, the window froze for up to half a second each time.
