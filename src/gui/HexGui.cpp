@@ -1384,7 +1384,9 @@ void HexGui::drawFlow()
         auto width = [this] (const std::string& t, int f) { double tw, tht; gfx->useFont (f); gfx->measure (t, tw, tht); return tw / sc; };
         int f = fLcdSmall;
         for (int cand : { fLcdSmall, fLcdTiny }) { f = cand; if (width (pn, cand) <= room) break; }
-        glowText ((cx1 + end) / 2, 31, fitted (pn, f, room), f, th.ac, hot == 315 ? 1 : 0.95, 1);
+        const std::string shown = fitted (pn, f, room);
+        glowText ((cx1 + end) / 2, 31, shown, f, th.ac, hot == 315 ? 1 : 0.95, 1);
+        if (const double glow = host.loadingGlow(); glow > 0) disc (std::max (cx1 + 8, (cx1 + end - width (shown, f)) / 2 - 13), 30, 4, th.ac, th.ac, glow);
     }
     if (const auto said = host.notice(); ! said.empty()) text (530, 69, fitted (said, fSmall, 1000), fSmall, th.ac, 1, 1);
     drawSets();

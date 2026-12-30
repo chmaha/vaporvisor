@@ -628,6 +628,15 @@ void VisorEditor::timerCallback()
         if (none && ! sets.empty()) gui->closeSetup();
         dirty = true;
     }
+    {
+        const double now = Time::getMillisecondCounterHiRes() * 0.001;
+        double next = 0;
+        if (! proc.isLoadingIRs()) loadingSince = 0;
+        else if (loadingSince <= 0) loadingSince = now;
+        else if (const double t = now - loadingSince - 0.15; t > 0)
+            next = 0.15 + 0.85 * (0.5 - 0.5 * std::cos (MathConstants<double>::twoPi * t / 1.6));
+        if (std::abs (next - glow) > 0.05 || (next <= 0) != (glow <= 0)) { glow = next; dirty = true; }
+    }
     if (const auto said = notice(); said != lastNotice) { lastNotice = said; dirty = true; }
     if (bank.numPrograms > 0)
     {

@@ -2444,6 +2444,86 @@ int switching (const File& work)
     return failures;
 }
 
+int loading (const File& work)
+{
+    int failures = 0, checks = 0;
+    auto check = [&] (bool ok, const String& m) { ++checks; if (! ok) { ++failures; std::cout << "FAIL " << m << std::endl; } };
+    MessageManager::getInstance();
+    if (! visor::SetFiles::userFolder().isAChildOf (work)) { std::cout << "FAIL set XDG_DATA_HOME inside " << work.getFullPathName() << std::endl; return 1; }
+    auto pump = [] (int ms) { MessageManager::getInstance()->runDispatchLoopUntil (ms); };
+    visor::VisorProcessor proc;
+    proc.setPlayConfigDetails (2, 2, 48000.0, 512);
+    proc.prepareToPlay (48000.0, 512);
+    settle (proc, 512, 48000.0);
+    std::unique_ptr<visor::VisorEditor> ed (dynamic_cast<visor::VisorEditor*> (proc.createEditor()));
+    pump (300);
+    const auto lib = proc.library();
+    const auto& programs = lib->getPrograms();
+    check (programs.size() > 8, "a set with more than 8 programs is open");
+    if (programs.size() <= 8) return 1;
+    AudioBuffer<float> buf (2, 512);
+    MidiBuffer midi;
+    auto save = [&] (const String& name) {
+        const auto file = work.getChildFile (name);
+        file.deleteFile();
+        FileOutputStream os (file);
+        PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f), os);
+    };
+    struct Watch { int loadedMs = -1, visibleTicks = 0; double low = 1.0, high = 0.0; };
+    auto watch = [&] (const String& picture) {
+        Watch w;
+        const auto t0 = Time::getMillisecondCounterHiRes();
+        int quiet = 0;
+        while (Time::getMillisecondCounterHiRes() - t0 < 60000.0 && quiet < 20)
+        {
+            pump (10);
+            buf.clear();
+            proc.processBlock (buf, midi);
+            const double g = ed->loadingGlow();
+            if (g > 0.0) { ++w.visibleTicks; w.low = std::min (w.low, g); }
+            if (g > w.high) { w.high = g; if (g > 0.9 && picture.isNotEmpty()) save (picture); }
+            if (proc.isLoadingIRs() || g > 0.0) quiet = 0;
+            else if (++quiet == 1) w.loadedMs = (int) (Time::getMillisecondCounterHiRes() - t0);
+        }
+        return w;
+    };
+    size_t longest = 0;
+    for (size_t i = 0; i < programs.size(); ++i) if (programs[i].name.length() > programs[longest].name.length()) longest = i;
+    std::vector<size_t> picks { longest };
+    for (size_t k = 1; k <= 4; ++k) if (const size_t i = k * programs.size() / 5; i != longest) picks.push_back (i);
+    for (const size_t i : picks)
+    {
+        proc.selectPreset (programs[i].id, true);
+        const auto w = watch ("loading-" + String ((int) i) + ".png");
+        std::cout << programs[i].name << ": loaded after " << w.loadedMs << " ms, circle seen " << w.visibleTicks << " times, " << w.low << " to " << w.high << std::endl;
+        check (! proc.isLoadingIRs() && ed->loadingGlow() <= 0.0, programs[i].name + ": the circle goes away");
+        check (w.loadedMs < 400 || w.visibleTicks > 0, programs[i].name + ": the circle shows during a long load");
+    }
+    save ("loaded.png");
+    proc.selectPreset (programs[picks[picks.size() - 2]].id, true);
+    const auto again = watch ({});
+    std::cout << "back to a program in memory: circle seen " << again.visibleTicks << " times" << std::endl;
+    check (again.visibleTicks == 0, "no circle for a program in memory");
+    for (size_t i = 0; i < 12; ++i) { proc.selectPreset (programs[(i * 7 + 1) % programs.size()].id, true); pump (30); }
+    watch ({});
+    check (! proc.isLoadingIRs() && ed->loadingGlow() <= 0.0, "the circle goes away after quick changes");
+    proc.selectPreset (programs[2].id, true);
+    pump (60);
+    proc.setWeaveForChecks (false);
+    watch ({});
+    check (! proc.isLoadingIRs(), "the circle goes away when Weave is switched off");
+    proc.setWeaveForChecks (true);
+    watch ({});
+    check (! proc.isLoadingIRs(), "the circle goes away when Weave is switched on");
+    proc.setNonRealtime (true);
+    proc.selectPreset (programs[3].id, true);
+    watch ({});
+    check (! proc.isLoadingIRs(), "the circle goes away in an offline render");
+    proc.setNonRealtime (false);
+    std::cout << checks << " checks, " << failures << " failures" << std::endl;
+    return failures;
+}
+
 int empty (const File& work)
 {
     int failures = 0, checks = 0;
@@ -2596,6 +2676,7 @@ int main (int argc, char* argv[])
     if (cmd == "plain") return setcheck::plain (File (args[1]));
     if (cmd == "decays") return setcheck::decays (File (args[1]), File (opt ("--work", "")));
     if (cmd == "switching") return setcheck::switching (File (opt ("--work", "")));
+    if (cmd == "loading") return setcheck::loading (File (opt ("--work", "")));
     if (cmd == "empty") return setcheck::empty (File (opt ("--work", "")));
     if (cmd == "build") return setcheck::build (File (args[1]), opt ("--out", "").isNotEmpty() ? File (opt ("--out", "")) : File());
     if (cmd == "pictures") return setcheck::pictures (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/pictures")), opt ("--scale", "1").getFloatValue());

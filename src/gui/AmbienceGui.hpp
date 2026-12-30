@@ -114,6 +114,7 @@ public:
     virtual void setupAction (int, int = 0) {}
     virtual ImportState importState() const { return {}; }
     virtual std::string notice() const { return {}; }
+    virtual double loadingGlow() const { return 0; }
     virtual bool draggingFiles() const { return false; }
     virtual PackState packState() const { return {}; }
     virtual void presetAction (bool) {}

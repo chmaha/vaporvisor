@@ -1029,6 +1029,7 @@ void VisorProcessor::buildNow()
     {
         interimBuild = false;
         upgradePending = false;
+        loadingIRs = false;
         setStatusMessage ({}, false);
         return;
     }
@@ -1055,6 +1056,7 @@ void VisorProcessor::buildNow()
                        && (takesMissing || Time::getMillisecondCounterHiRes() - lastRequestMs.load() < kSettleMs + 40.0);
     if (quick || takesMissing || ! matches (source)) interimBuild = true;
     upgradePending = quick;
+    if (takesMissing || ! matches (source)) loadingIRs = true;
     if (quick)
         dp.strandCount = 0;
     auto usable = [&] (const std::shared_ptr<SourceIR>& s) {
@@ -1090,6 +1092,7 @@ void VisorProcessor::buildNow()
             {
                 if (stop()) return;
                 interimBuild = false;
+                loadingIRs = false;
                 setStatusMessage (error, false);
                 return;
             }
@@ -1162,6 +1165,7 @@ void VisorProcessor::buildNow()
         && patternId == lastBuiltPattern && std::abs (lastBuiltRate - sr) < 0.5)
     {
         if (! quick) interimBuild = false;
+        if (! quick || ! takesMissing) loadingIRs = false;
         setStatusMessage ({}, false);
         return;
     }
@@ -1203,6 +1207,7 @@ void VisorProcessor::buildNow()
     lastBuiltPattern = patternId;
     lastBuiltRate = sr;
     if (! quick) interimBuild = false;
+    if (! quick || ! takesMissing) loadingIRs = false;
     {
         const ScopedLock sl (statusLock);
         status.hasIR = true;
