@@ -17,7 +17,8 @@ namespace ambience
 namespace
 {
 constexpr double kLcdEnd = 839, kTitleSplit = 3.923;
-constexpr double kSetupY0 = 16, kSetupY1 = 396;
+constexpr double kSetupY0 = 16, kSetupY1 = 396, kOnlineY = 112, kOnlineRow = 58;
+constexpr int kOnlineHit = 980;
 }
 
 HexGui::HexGui (const Bank& b, GuiHost& h) : AmbienceGui (b, h) {}
@@ -389,12 +390,15 @@ bool HexGui::update (const GuiInput& in)
     if (dropdown) { hits.clear(); knobs.clear(); sliders.clear(); layoutDropdown(); }
     if (setupOpen) { hits.clear(); knobs.clear(); sliders.clear(); layoutSetup(); }
     if (aboutOpen) { hits.clear(); knobs.clear(); sliders.clear(); layoutAbout(); }
-    if (packOpen)
     {
-        hits.clear(); knobs.clear(); sliders.clear(); layoutPack();
-        const auto st = host.packState();
-        const std::string key = std::to_string (st.phase) + "/" + std::to_string (st.done) + "/" + st.size + "/" + st.left + "/" + st.message;
-        if (key != packKey) { packKey = key; changed = true; }
+        std::string key;
+        downloading = false;
+        for (const auto& r : host.onlineSets())
+        {
+            key += r.button + "/" + r.status + "/";
+            downloading = downloading || r.busy;
+        }
+        if (key != onlineKey) { onlineKey = key; changed = true; }
     }
     {
         const auto st = host.importState();
@@ -438,7 +442,7 @@ bool HexGui::update (const GuiInput& in)
     if (nh != hot) { hot = nh; changed = true; }
     rawX = in.mouseX; rawY = in.mouseY;
     {
-        const int nt = (dropdown || setupOpen || aboutOpen || packOpen) ? -1 : hot;
+        const int nt = (dropdown || setupOpen || aboutOpen) ? -1 : hot;
         if (nt != tipLast || md || in.wheel != 0) { tipLast = nt; tipT0 = now; }
         tipId = nt;
         const bool show = tipId >= 0 && ! md && ! menuUp && now - tipT0 >= 0.6 && ! tipFor (tipId).empty();
@@ -457,16 +461,10 @@ bool HexGui::update (const GuiInput& in)
             else if (hot == 960 || ! (mx >= boxX0() && mx < boxX1() && my >= kSetupY0 && my < kSetupY1)) aboutOpen = false;
             return true;
         }
-        if (packOpen)
-        {
-            if (hot == 971) host.setupAction (SetupAction::kBuildPack);
-            else if (hot == 972) host.setupAction (SetupAction::kStopPack);
-            else if (hot == 970 || ! (mx >= boxX0() && mx < boxX1() && my >= kSetupY0 && my < kSetupY1)) packOpen = false;
-            return true;
-        }
         if (setupOpen)
         {
             if (hot == 950) setupOpen = false;
+            else if (hot >= kOnlineHit && hot < kOnlineHit + 20) host.setupAction (SetupAction::kOnlineSet, hot - kOnlineHit);
             else if (hot == 951) host.setupAction (importing ? SetupAction::kCancelImport : SetupAction::kChooseFile);
             else if (hot == 952) host.setupAction (SetupAction::kOpenWebsite);
             else if (! (mx >= boxX0() && mx < boxX1() && my >= kSetupY0 && my < kSetupY1)) setupOpen = false;
@@ -523,7 +521,7 @@ bool HexGui::update (const GuiInput& in)
         else if (hot == 417) panelTab = kAdvTab;
         else if (hot >= 8000 && hot < 8400) host.setupAction (SetupAction::kSelectSet, hot - 8000);
         else if (hot >= 8400 && hot < 8800) host.setupAction (SetupAction::kRemoveSet, hot - 8400);
-        else if (hot == 8800) host.setupAction (importing ? SetupAction::kCancelImport : SetupAction::kChooseFile);
+        else if (hot == 8800) { if (importing) host.setupAction (SetupAction::kCancelImport); else setupOpen = true; }
         else if (hot == 8801)
         {
             folded = ! folded;
@@ -767,12 +765,6 @@ void HexGui::draw (Gfx& g, int width, int height)
         layoutAbout();
         drawAbout();
     }
-    else if (packOpen)
-    {
-        hits.clear();
-        layoutPack();
-        drawPack();
-    }
     else if (setupOpen)
     {
         hits.clear();
@@ -860,7 +852,7 @@ std::string HexGui::tipFor (int id) const
         case 312: return "Choose a category";
         case 313: case 314: return "Previous / next program";
         case 315: return "Choose a program";
-        case 8800: return importing ? "Stop adding this file" : "Add .irdata or .irpack files. You can also drop them on this window";
+        case 8800: return importing ? "Stop adding this file" : "Download a set or add a file. You can also drop files on this window";
         case 8801: return folded ? "Show the sets" : "Fold the sets away";
         case 920: return lock ? "Mix locked: program changes keep Mix and Output" : "Lock Mix: keep Mix and Output when changing program";
         default: break;
@@ -873,6 +865,10 @@ std::string HexGui::tipFor (int id) const
 
 void HexGui::layoutSetup()
 {
+    const auto rows = host.onlineSets();
+    for (int i = 0; i < (int) rows.size(); ++i)
+        if (! rows[(size_t) i].button.empty())
+            hits.push_back ({ boxX1() - 142, kOnlineY + i * kOnlineRow + 8, boxX1() - 32, kOnlineY + i * kOnlineRow + 36, kOnlineHit + i });
     hits.push_back ({ boxX0() + 32, kSetupY1 - 46, boxX0() + 192, kSetupY1 - 18, 951 });
     hits.push_back ({ boxX0() + 204, kSetupY1 - 46, boxX0() + 364, kSetupY1 - 18, 952 });
     hits.push_back ({ boxX1() - 122, kSetupY1 - 46, boxX1() - 32, kSetupY1 - 18, 950 });
@@ -906,57 +902,32 @@ void HexGui::drawSetup()
     roundRect (boxX0() - 1, kSetupY0 - 1, boxX1() + 1, kSetupY1 + 1, 11, th.pe, 1);
     roundRect (boxX0(), kSetupY0, boxX1(), kSetupY1, 10, mulc (th.pn, 1.05), 1);
     const double x = boxX0() + 32, x1 = boxX1() - 32, y0 = kSetupY1 - 46, y1 = kSetupY1 - 18;
-    text (x, kSetupY0 + 34, "ADD A SET", fCaps, th.ac, 1, 0);
-    const double y = wrapText (x, kSetupY0 + 62, x1 - x, "VaporVisor plays Vapor sets: .irdata files, which generate their programs, and .irpack files, which hold them ready made. "
-                               "Drop one on this window or choose it.", fUi, th.t1, 20);
-    const double z = wrapText (x, y + 8, x1 - x, "The file is copied to VaporVisor's own folder, and every instance can use it. "
-                               "Sets installed with Sublime7, Fabled480 and Numinous960 are found by themselves.", fUi, th.t3, 20);
-    if (importing) drawProgress (x, x1, z + 34);
-    else wrapText (x, z + 20, x1 - x, host.setupMessage(), fUi, th.ac, 20);
-    drawButton (x, y0, x + 160, y1, importing ? "STOP" : "CHOOSE FILE", ! importing, hot == 951);
-    drawButton (x + 172, y0, x + 332, y1, "DOWNLOAD SETS", false, hot == 952);
-    drawButton (boxX1() - 122, y0, x1, y1, "CLOSE", false, hot == 950);
-}
-
-// IR pack
-
-void HexGui::layoutPack()
-{
-    const auto st = host.packState();
-    const double y0 = kSetupY1 - 46, y1 = kSetupY1 - 18;
-    if (st.phase == PackState::kBuilding) hits.push_back ({ boxX0() + 32, y0, boxX0() + 192, y1, 972 });
-    else if (st.phase != PackState::kChecking && st.file.empty()) hits.push_back ({ boxX0() + 32, y0, boxX0() + 192, y1, 971 });
-    hits.push_back ({ boxX1() - 122, y0, boxX1() - 32, y1, 970 });
-}
-
-void HexGui::drawPack()
-{
-    const auto st = host.packState();
-    const bool busy = st.phase == PackState::kBuilding, checking = st.phase == PackState::kChecking;
-    fillRect (-side(), 0, kW, designHeight(), { 0, 0, 0 }, 0.55);
-    roundRect (boxX0() - 1, kSetupY0 - 1, boxX1() + 1, kSetupY1 + 1, 11, th.pe, 1);
-    roundRect (boxX0(), kSetupY0, boxX1(), kSetupY1, 10, mulc (th.pn, 1.05), 1);
-    const double x = boxX0() + 32, x1 = boxX1() - 32, y0 = kSetupY1 - 46, y1 = kSetupY1 - 18;
-    text (x, kSetupY0 + 34, "IR PACK: " + st.name, fCaps, th.ac, 1, 0);
-    double y = wrapText (x, kSetupY0 + 62, x1 - x, "VaporVisor generates each " + st.name + " program when you choose it, so you do not need the IR pack. "
-                         "With it, programs load faster.", fUi, th.t1, 20);
-    wrapText (x, y + 6, x1 - x, "All " + std::to_string (st.programs) + " programs with eight takes each: about " + st.expected
-                         + ". Building it takes a while. You can keep playing, stop at any time and carry on later.", fUi, th.t3, 20);
-    const double sy = kSetupY0 + 200;
-    if (busy || checking || (st.phase == PackState::kStopped && st.total > 0 && st.file.empty()))
+    text (x, kSetupY0 + 34, "GET SETS", fCaps, th.ac, 1, 0);
+    text (x, kSetupY0 + 62, "Choose the sets you want. You can keep playing while they download.", fUi, th.t1, 1, 0);
+    const auto rows = host.onlineSets();
+    for (int i = 0; i < (int) rows.size(); ++i)
     {
-        const double f = checking ? 1.0 : st.total > 0 ? (double) st.done / st.total : 0.0;
-        roundRect (x, sy - 4, x1, sy + 4, 4, pal.mark, 1);
-        if (f > 0) roundRect (x, sy - 4, x + std::max (8.0, (x1 - x) * f), sy + 4, 4, th.ac, 1);
-        const std::string count = std::to_string (st.done) + " of " + std::to_string (st.total) + " programs, " + st.size;
-        text (x, sy + 24, checking ? "Checking the finished IR pack ..." : busy ? count + (st.left.empty() ? "" : ", " + st.left) : "Stopped at " + count, fUi, th.t1, 1, 0);
+        const auto& r = rows[(size_t) i];
+        const double y = kOnlineY + i * kOnlineRow, room = x1 - x - 130;
+        hline (x, x1, y - 5, th.pe, 1);
+        text (x, y + 10, r.name, fLabel, th.t1, 1, 0);
+        text (x + 90, y + 10, fitted (r.status, fSmall, room - 90), fSmall, r.problem ? th.ac : th.t1, 1, 0);
+        if (r.progress >= 0)
+        {
+            roundRect (x, y + 28, x + room, y + 34, 3, pal.mark, 1);
+            if (r.progress > 0) roundRect (x, y + 28, x + std::max (6.0, room * clampd (r.progress, 0, 1)), y + 34, 3, th.ac, 1);
+        }
+        else text (x, y + 31, fitted (r.detail, fSmall, room), fSmall, th.t3, 1, 0);
+        if (! r.button.empty()) drawButton (x1 - 110, y + 8, x1, y + 36, r.button.c_str(), ! r.busy, hot == kOnlineHit + i);
     }
-    else if (st.phase == PackState::kFailed && st.file.empty()) wrapText (x, sy, x1 - x, st.message, fUi, th.ac, 20);
-    else if (! st.file.empty()) wrapText (x, sy, x1 - x, "In use: " + st.file, fUi, th.t1, 20);
-    else if (st.outdated) wrapText (x, sy, x1 - x, "Your IR pack was made from other data than this set, so it is not used. Build it again for faster loading.", fUi, th.ac, 20);
-    if (busy) drawButton (x, y0, x + 160, y1, "STOP", false, hot == 972);
-    else if (! checking && st.file.empty()) drawButton (x, y0, x + 160, y1, st.started ? "CARRY ON" : "BUILD IR PACK", true, hot == 971);
-    drawButton (boxX1() - 122, y0, x1, y1, "CLOSE", false, hot == 970);
+    const double z = kOnlineY + (double) rows.size() * kOnlineRow;
+    hline (x, x1, z - 5, th.pe, 1);
+    if (importing) drawProgress (x, x1, z + 34);
+    else if (const auto said = host.setupMessage(); ! said.empty()) wrapText (x, z + 16, x1 - x, said, fUi, th.ac, 20);
+    else text (x, z + 16, "Already have a set's .irpack or .irdata file? Drop it on this window, or choose it.", fUi, th.t3, 1, 0);
+    drawButton (x, y0, x + 160, y1, importing ? "STOP" : "CHOOSE FILE", false, hot == 951);
+    drawButton (x + 172, y0, x + 332, y1, "IN BROWSER", false, hot == 952);
+    drawButton (boxX1() - 122, y0, x1, y1, "CLOSE", false, hot == 950);
 }
 
 // About
@@ -1114,7 +1085,7 @@ void HexGui::openDuckMenu()
 void HexGui::openOptionsMenu()
 {
     if (! host.hasNativeMenus()) return;
-    static constexpr int kOptionId = 2000, kParamId = 3000, kAboutId = 4001, kPackId = 4002;
+    static constexpr int kOptionId = 2000, kParamId = 3000, kAboutId = 4001, kSetsId = 4002;
     auto choice = [this] (const std::string& name, int which) { return MenuItem { name, kOptionId + which, host.option (which) }; };
     auto group = [] (const std::string& name, std::vector<MenuItem> children) { return MenuItem { name, 0, false, false, false, std::move (children) }; };
     std::vector<MenuItem> items;
@@ -1153,11 +1124,11 @@ void HexGui::openOptionsMenu()
                                               { "Mono Input To Centre", kParamId + GuiSurround::kHardCentre, get (GuiSurround::kHardCentre) >= 0.5f },
                                               { "Flip Side / Rear", kParamId + GuiSurround::kFlip, get (GuiSurround::kFlip) >= 0.5f } }));
     items.push_back ({ "VaporVisor", 0, false, true });
-    if (offersPack()) items.push_back ({ "IR Pack ...", kPackId });
+    items.push_back ({ "Get Sets ...", kSetsId });
     items.push_back ({ "About VaporVisor ...", kAboutId });
     popup (items, gsx (785), gsy (40), 200 * sc, 0, [this] (int id) {
         if (id == kAboutId) aboutOpen = true;
-        else if (id == kPackId) packOpen = true;
+        else if (id == kSetsId) setupOpen = true;
         else if (id >= kParamId) toggleParam (id - kParamId);
         else if (id == kOptionId + GuiOptions::kStartCurrent || id == kOptionId + GuiOptions::kStartBuiltIn
                  || id == kOptionId + GuiOptions::kWeaveSmooth || id == kOptionId + GuiOptions::kWeaveFast
@@ -1384,9 +1355,7 @@ void HexGui::drawFlow()
         auto width = [this] (const std::string& t, int f) { double tw, tht; gfx->useFont (f); gfx->measure (t, tw, tht); return tw / sc; };
         int f = fLcdSmall;
         for (int cand : { fLcdSmall, fLcdTiny }) { f = cand; if (width (pn, cand) <= room) break; }
-        const std::string shown = fitted (pn, f, room);
-        glowText ((cx1 + end) / 2, 31, shown, f, th.ac, hot == 315 ? 1 : 0.95, 1);
-        if (const double glow = host.loadingGlow(); glow > 0) disc (std::max (cx1 + 8, (cx1 + end - width (shown, f)) / 2 - 13), 30, 4, th.ac, th.ac, glow);
+        glowText ((cx1 + end) / 2, 31, fitted (pn, f, room), f, th.ac, hot == 315 ? 1 : 0.95, 1);
     }
     if (const auto said = host.notice(); ! said.empty()) text (530, 69, fitted (said, fSmall, 1000), fSmall, th.ac, 1, 1);
     drawSets();
@@ -1523,7 +1492,7 @@ void HexGui::drawSets()
     text (40 - kSideW, 100, "SETS", fCaps, th.t2, 1, 0);
     drawChevron (-18, 100, -1, hot == 8801 ? th.t1 : pal.dim, 1, 11);
     const int n = bank.sets != nullptr ? (int) bank.sets->size() : 0;
-    if (n == 0) wrapText (40 - kSideW, kSetsY + 10, kSideW - 60, "Drop an .irdata or .irpack file here.", fUi, pal.dim, 19);
+    if (n == 0) wrapText (40 - kSideW, kSetsY + 10, kSideW - 60, "Download a set below, or drop an .irpack file here.", fUi, pal.dim, 19);
     for (const Hit& h : hits)
     {
         if (h.id < 8000 || h.id >= 8400) continue;
@@ -1551,7 +1520,16 @@ void HexGui::drawSets()
     }
     const double y1 = designHeight() - 30;
     if (importing) drawProgress (40 - kSideW, -16, y1 - 38);
-    drawButton (40 - kSideW, y1 - 28, -16, y1, importing ? "STOP" : "ADD FILE ...", false, hot == 8800);
+    else if (downloading)
+        for (const auto& r : host.onlineSets())
+        {
+            if (r.progress < 0) continue;
+            const double x0 = 40 - kSideW, x1 = -16, y = y1 - 38;
+            text (x0, y - 16, fitted ("Downloading " + r.name, fSmall, x1 - x0), fSmall, th.t1, 1, 0);
+            roundRect (x0, y - 3, x1, y + 3, 3, pal.mark, 1);
+            if (r.progress > 0) roundRect (x0, y - 3, x0 + std::max (6.0, (x1 - x0) * clampd (r.progress, 0, 1)), y + 3, 3, th.ac, 1);
+        }
+    drawButton (40 - kSideW, y1 - 28, -16, y1, importing ? "STOP" : "GET SETS ...", false, hot == 8800);
 }
 
 void HexGui::drawDropHint()

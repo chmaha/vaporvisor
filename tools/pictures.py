@@ -22,7 +22,7 @@ for colour in sorted(os.listdir(sys.argv[1])):
             im = im.crop((FOLD, TOP, im.width, im.height))
         save(im, colour, name + '.webp')
 for folder in sys.argv[2:]:
-    for name in ('empty', 'drop', 'pack', 'first'):
+    for name in ('empty', 'drop', 'first'):
         file = os.path.join(folder, name + '.png')
         if os.path.exists(file):
             save(Image.open(file), 'window', name + '.webp')

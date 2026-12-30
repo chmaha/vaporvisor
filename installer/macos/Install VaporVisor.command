@@ -24,6 +24,6 @@ done
 killall -9 AudioComponentRegistrar 2>/dev/null || true
 
 echo "Done. Rescan plug-ins in your host."
-echo "VaporVisor comes without reverbs: download a set from https://github.com/chmaha/vapor/releases"
-echo "and drop its .irdata file on the window."
+echo "VaporVisor comes without reverbs. Open it in your host and choose the sets to download,"
+echo "or drop a set's .irpack file on the window."
 echo "To remove VaporVisor, delete the three VaporVisor plug-ins above. The folder $data also holds the sets you added."

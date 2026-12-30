@@ -31,33 +31,12 @@ Shared::Shared()
     wetByDefault = settings->getBoolValue ("wetByDefault", false);
     setsFolded = settings->getBoolValue ("setsFolded", false);
     sets.rescan();
-    packBuilder.onDone = [this] { sets.rescan(); };
 }
 
 void Shared::store (const char* key, const var& value)
 {
     settings->setValue (key, value);
     settings->saveIfNeeded();
-}
-
-// ---- IR pack
-
-File Shared::packTarget (const VaporBank& bank)
-{
-    return SetFiles::userFolder().getChildFile (File::createLegalFileName (bank.setName()) + ".irpack");
-}
-
-String Shared::buildPack (const std::shared_ptr<VaporBank>& bank)
-{
-    if (bank == nullptr || ! bank->canGenerate()) return "An IR pack is built from a data file.";
-    if (packBuilder.isBusy()) return "Another IR pack is being built.";
-    packBuilder.start (bank, packTarget (*bank));
-    return {};
-}
-
-bool Shared::canCarryOnPack (const VaporBank& bank) const
-{
-    return bank.canGenerate() && ! packBuilder.isBusy() && PackWriter::canCarryOn (packTarget (bank), bank.packHeader (bank.size()));
 }
 
 // ---- where new instances start

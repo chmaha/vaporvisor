@@ -1,38 +1,34 @@
 # VaporVisor
 
-**A free true stereo and surround convolution reverb that plays every Vapor set**, VST3 and CLAP (plus AU on macOS), for Linux, macOS and Windows. Drop a set's `.irdata` file on the window and play it.
+**A free true stereo and surround convolution reverb that plays every Vapor set**, VST3 and CLAP (plus AU on macOS), for Linux, macOS and Windows. Choose your sets in the window: it downloads them for you.
 
 ![VaporVisor](docs/img/vaporvisor.png)
 
 **[Website](https://chmaha.github.io/vaporvisor/)** · **[PDF manual](https://chmaha.github.io/vaporvisor/VaporVisor-Manual.pdf)**
 
-[Vapor](https://chmaha.github.io/vapor/) sets hold reverb programs as small data files. No audio is stored: VaporVisor generates each program when you choose it.
+[Vapor](https://chmaha.github.io/vapor/) sets are collections of reverb programs, every sample of them generated: there are no recordings inside. Each set is one file, an IR pack.
 
 **Weave: convolution that is never the same twice.** Every program has eight takes that differ slightly. Weave moves between them, early reflections and tail together, crossfading to a random one each second. It is always on; Low CPU turns it off.
 
 ## Get a set
 
-VaporVisor comes without reverbs. Download the `.irdata` file of a set and drop it on the window. That one small file is all you need: it holds every program with all eight takes.
+VaporVisor comes without reverbs. The first time you open it, it lists the sets: click **Download** beside the ones you want. You can stop a download and carry on later, and play one set while the next arrives. **Get Sets** below the set list opens the list again.
 
-| Set | Programs | Sound | Data file |
+Or download a file in your browser and drop it on the window:
+
+| Set | Programs | Sound | IR pack |
 |---|---|---|---|
-| **Vapor7** | 221 | Halls, plates, rooms, chambers, ambiences and spaces, modelled on the Bricasti M7 | [12.8 MB](https://github.com/chmaha/vapor/releases/download/vapor7-1.0/Vapor7.irdata) |
-| **Vapor480** | 94 | Halls, plates, rooms, ambiences and wild spaces, modelled on the Lexicon 480L | [9.2 MB](https://github.com/chmaha/vapor/releases/download/vapor480-1.0/Vapor480.irdata) |
-| **Vapor960** | 115 | Halls, chambers, plates, ambiences, real places and effect spaces, based on measurements of 960L impulses | [10.5 MB](https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irdata) |
+| **Vapor7** | 221 | Halls, plates, rooms, chambers, ambiences and spaces, modelled on the Bricasti M7 | [1.4 GB](https://github.com/chmaha/vapor/releases/download/vapor7-1.0/Vapor7.irpack) |
+| **Vapor480** | 94 | Halls, plates, rooms, ambiences and wild spaces, modelled on the Lexicon 480L | [683 MB](https://github.com/chmaha/vapor/releases/download/vapor480-1.0/Vapor480.irpack) |
+| **Vapor960** | 115 | Halls, chambers, plates, ambiences, real places and effect spaces, based on measurements of 960L impulses | [519 MB](https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irpack) |
 
 - **Dropped files** are copied to VaporVisor's own folder and checked from end to end. A damaged or incomplete file is refused.
 - **Sets from [Sublime7](https://github.com/chmaha/sublime7)** and from the retired players Fabled480 and Numinous960 are found by themselves and played where they are.
 - **Any other Vapor file** plays too. If it carries no description, VaporVisor works out decay times, loudness and early patterns by itself.
 
-### Do I need the IR pack?
+### Sets as data files
 
-No. An `.irpack` holds the same programs ready made, so they load faster. The programs and the sound are the same. It is worth its size only if:
-
-- you try out many programs and want each one to start sooner
-- your computer is old or slow, or busy when you change programs
-- your projects use many instances, so they open sooner
-
-Once a program has loaded, the pack makes no difference. To get one, choose **IR Pack** in the gear menu and VaporVisor builds it from the data file, or download it: [Vapor7, 1.4 GB](https://github.com/chmaha/vapor/releases/download/vapor7-1.0/Vapor7.irpack), [Vapor480, 683 MB](https://github.com/chmaha/vapor/releases/download/vapor480-1.0/Vapor480.irpack) or [Vapor960, 519 MB](https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irpack).
+Until version 1.0, sets were small `.irdata` files, and VaporVisor generated each program when you chose it. These files still play, and so do your projects. The IR pack holds the same programs ready made: the sound is the same and they load much faster. To get it, open **Get Sets** and click **Download**.
 
 ## Controls
 

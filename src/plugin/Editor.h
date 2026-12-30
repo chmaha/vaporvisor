@@ -51,7 +51,6 @@ public:
     void setupAction (int action, int index) override;
     ambience::ImportState importState() const override;
     std::string notice() const override;
-    double loadingGlow() const override { return glow; }
     bool draggingFiles() const override { return dragOver; }
     void fileDragEnter (const juce::StringArray&, int, int) override;
     void fileDragExit (const juce::StringArray&) override;
@@ -59,8 +58,7 @@ public:
 
     bool isInterestedInFileDrag (const juce::StringArray& files) override;
     void filesDropped (const juce::StringArray& files, int x, int y) override;
-    ambience::PackState packState() const override;
-    bool canBuildPack() const;
+    std::vector<ambience::OnlineRow> onlineSets() const override;
     void showProblem (const juce::String& message);
     void addFiles (const juce::Array<juce::File>& files);
     void removeSet (const juce::String& id);
@@ -90,7 +88,6 @@ private:
     juce::StringArray setIds;
     juce::String shownSetId;
     std::string lastNotice;
-    double glow = 0, loadingSince = 0;
     int setsSeen = -1, importsSeen = 0, lastDesignW = 0;
     bool dragOver = false;
     std::array<juce::RangedAudioParameter*, ambience::GuiParams::kCount> params {};

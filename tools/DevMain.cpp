@@ -16,6 +16,7 @@
 #include "Processor.h"
 #include "Editor.h"
 #include "vapor/setinfo.h"
+#include "visor/PackBuilder.h"
 #include <random>
 #if defined (__GLIBC__)
  #include <malloc.h>
@@ -1550,6 +1551,18 @@ int processorTones()
 }
 }
 
+int cmdCursor (const String& hostWindow)
+{
+    MessageManager::getInstance();
+    visor::VisorProcessor proc;
+    std::unique_ptr<AudioProcessorEditor> ed (proc.createEditor());
+    ed->setTopLeftPosition (50, 100);
+    ed->addToDesktop (0, reinterpret_cast<void*> ((pointer_sized_int) hostWindow.getLargeIntValue()));
+    ed->setVisible (true);
+    MessageManager::getInstance()->runDispatchLoopUntil (30000);
+    return 0;
+}
+
 int cmdWeave()
 {
     MessageManager::getInstance();
@@ -2444,86 +2457,6 @@ int switching (const File& work)
     return failures;
 }
 
-int loading (const File& work)
-{
-    int failures = 0, checks = 0;
-    auto check = [&] (bool ok, const String& m) { ++checks; if (! ok) { ++failures; std::cout << "FAIL " << m << std::endl; } };
-    MessageManager::getInstance();
-    if (! visor::SetFiles::userFolder().isAChildOf (work)) { std::cout << "FAIL set XDG_DATA_HOME inside " << work.getFullPathName() << std::endl; return 1; }
-    auto pump = [] (int ms) { MessageManager::getInstance()->runDispatchLoopUntil (ms); };
-    visor::VisorProcessor proc;
-    proc.setPlayConfigDetails (2, 2, 48000.0, 512);
-    proc.prepareToPlay (48000.0, 512);
-    settle (proc, 512, 48000.0);
-    std::unique_ptr<visor::VisorEditor> ed (dynamic_cast<visor::VisorEditor*> (proc.createEditor()));
-    pump (300);
-    const auto lib = proc.library();
-    const auto& programs = lib->getPrograms();
-    check (programs.size() > 8, "a set with more than 8 programs is open");
-    if (programs.size() <= 8) return 1;
-    AudioBuffer<float> buf (2, 512);
-    MidiBuffer midi;
-    auto save = [&] (const String& name) {
-        const auto file = work.getChildFile (name);
-        file.deleteFile();
-        FileOutputStream os (file);
-        PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds(), true, 2.0f), os);
-    };
-    struct Watch { int loadedMs = -1, visibleTicks = 0; double low = 1.0, high = 0.0; };
-    auto watch = [&] (const String& picture) {
-        Watch w;
-        const auto t0 = Time::getMillisecondCounterHiRes();
-        int quiet = 0;
-        while (Time::getMillisecondCounterHiRes() - t0 < 60000.0 && quiet < 20)
-        {
-            pump (10);
-            buf.clear();
-            proc.processBlock (buf, midi);
-            const double g = ed->loadingGlow();
-            if (g > 0.0) { ++w.visibleTicks; w.low = std::min (w.low, g); }
-            if (g > w.high) { w.high = g; if (g > 0.9 && picture.isNotEmpty()) save (picture); }
-            if (proc.isLoadingIRs() || g > 0.0) quiet = 0;
-            else if (++quiet == 1) w.loadedMs = (int) (Time::getMillisecondCounterHiRes() - t0);
-        }
-        return w;
-    };
-    size_t longest = 0;
-    for (size_t i = 0; i < programs.size(); ++i) if (programs[i].name.length() > programs[longest].name.length()) longest = i;
-    std::vector<size_t> picks { longest };
-    for (size_t k = 1; k <= 4; ++k) if (const size_t i = k * programs.size() / 5; i != longest) picks.push_back (i);
-    for (const size_t i : picks)
-    {
-        proc.selectPreset (programs[i].id, true);
-        const auto w = watch ("loading-" + String ((int) i) + ".png");
-        std::cout << programs[i].name << ": loaded after " << w.loadedMs << " ms, circle seen " << w.visibleTicks << " times, " << w.low << " to " << w.high << std::endl;
-        check (! proc.isLoadingIRs() && ed->loadingGlow() <= 0.0, programs[i].name + ": the circle goes away");
-        check (w.loadedMs < 400 || w.visibleTicks > 0, programs[i].name + ": the circle shows during a long load");
-    }
-    save ("loaded.png");
-    proc.selectPreset (programs[picks[picks.size() - 2]].id, true);
-    const auto again = watch ({});
-    std::cout << "back to a program in memory: circle seen " << again.visibleTicks << " times" << std::endl;
-    check (again.visibleTicks == 0, "no circle for a program in memory");
-    for (size_t i = 0; i < 12; ++i) { proc.selectPreset (programs[(i * 7 + 1) % programs.size()].id, true); pump (30); }
-    watch ({});
-    check (! proc.isLoadingIRs() && ed->loadingGlow() <= 0.0, "the circle goes away after quick changes");
-    proc.selectPreset (programs[2].id, true);
-    pump (60);
-    proc.setWeaveForChecks (false);
-    watch ({});
-    check (! proc.isLoadingIRs(), "the circle goes away when Weave is switched off");
-    proc.setWeaveForChecks (true);
-    watch ({});
-    check (! proc.isLoadingIRs(), "the circle goes away when Weave is switched on");
-    proc.setNonRealtime (true);
-    proc.selectPreset (programs[3].id, true);
-    watch ({});
-    check (! proc.isLoadingIRs(), "the circle goes away in an offline render");
-    proc.setNonRealtime (false);
-    std::cout << checks << " checks, " << failures << " failures" << std::endl;
-    return failures;
-}
-
 int empty (const File& work)
 {
     int failures = 0, checks = 0;
@@ -2565,6 +2498,93 @@ int empty (const File& work)
     check (importer.getResult().problems.size() == 1 && proc.getShared().getSets().list().empty(), "a wrong file is refused");
     bad.deleteFile();
     std::cout << checks << " checks, " << failures << " failures" << std::endl;
+    return failures;
+}
+
+int download (const File& outDir)
+{
+    int failures = 0;
+    auto check = [&] (bool ok, const String& m) { std::cout << (ok ? "ok   " : "FAIL ") << m << std::endl; if (! ok) ++failures; };
+    if (! SystemStats::getEnvironmentVariable ("VAPORVISOR_SETS_URL", {}).startsWith ("http://127.0.0.1")) { std::cout << "FAIL run tools/download_check.py" << std::endl; return 1; }
+    using Phase = visor::SetDownload::Phase;
+    MessageManager::getInstance();
+    visor::VisorProcessor proc, second;
+    for (auto* p : { &proc, &second }) { p->setPlayConfigDetails (2, 2, 48000.0, 512); p->prepareToPlay (48000.0, 512); }
+    std::unique_ptr<visor::VisorEditor> ed (dynamic_cast<visor::VisorEditor*> (proc.createEditor()));
+    auto& gui = ed->getGui();
+    auto& d = proc.getShared().getDownload();
+    auto& sets = proc.getShared().getSets();
+    outDir.createDirectory();
+    auto pump = [&] (int ms) { MessageManager::getInstance()->runDispatchLoopUntil (ms); ed->tick(); };
+    auto shot = [&] (const String& name) {
+        gui.update ({});
+        ed->tick();
+        auto file = outDir.getChildFile (name + ".png");
+        file.deleteFile();
+        FileOutputStream os (file);
+        PNGImageFormat().writeImageToStream (ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.5f), os);
+    };
+    double clock = 100.0;
+    auto click = [&] (double x, double y) {
+        const double k = 1.5 * ed->getWidth() / (double) gui.designWidth();
+        for (int i = 0; i < 3; ++i)
+        {
+            ambience::GuiInput in;
+            in.mouseX = (x + gui.side()) * k; in.mouseY = y * k; in.now = clock += 0.05; in.left = i == 1;
+            gui.update (in);
+        }
+        clock += 1.0;
+        pump (20);
+    };
+    auto until = [&] (const String& what, std::function<bool()> ok) {
+        for (int i = 0; i < 3000 && ! ok(); ++i) pump (20);
+        check (ok(), what);
+    };
+    const double bx = 170 - gui.side() / 2.0 + 721 - 80;
+    auto row = [] (int i) { return 112.0 + 58 * i + 22; };
+    pump (50);
+    check (gui.setupShown() && sets.list().empty(), "the list opens when there is no set");
+    shot ("sets-idle");
+    click (bx, row (1));
+    until ("Vapor480 arrives", [&] { return d.getState (1).phase == Phase::Downloading && d.getState (1).done > 0; });
+    click (bx, row (2));
+    check (d.getState (2).phase == Phase::Waiting, "Vapor960 waits for its turn");
+    pump (2300);
+    shot ("sets-downloading");
+    click (bx, row (1));
+    until ("Vapor480 stops, Vapor960 goes on", [&] { return d.getState (1).phase == Phase::Stopped && d.getState (2).phase == Phase::Downloading; });
+    const auto kept = visor::SetDownload::unfinished (visor::SetDownload::sets()[1]).getSize();
+    check (kept > 0, "what arrived is kept: " + String (kept));
+    shot ("sets-stopped");
+    until ("Vapor960 is there", [&] { return d.getState (2).phase == Phase::Done; });
+    until ("both instances play it", [&] { return proc.getSetId() == "vapor960" && second.getSetId() == "vapor960" && ! gui.setupShown(); });
+    gui.openSetup();
+    click (bx, row (1));
+    gui.closeSetup();
+    until ("Vapor480 carries on", [&] { return d.getState (1).phase == Phase::Downloading && d.getState (1).done > kept; });
+    shot ("window-downloading");
+    until ("Vapor480 is there", [&] { return d.getState (1).phase == Phase::Done; });
+    pump (300);
+    check (proc.getSetId() == "vapor960" && sets.list().size() == 2, "the set that plays stays");
+    gui.openSetup();
+    click (bx, row (0));
+    until ("a damaged file is refused", [&] { return d.getState (0).phase == Phase::Failed; });
+    check (! visor::SetDownload::target (visor::SetDownload::sets()[0]).existsAsFile() && ! visor::SetDownload::unfinished (visor::SetDownload::sets()[0]).existsAsFile(), "and removed");
+    shot ("sets-failed");
+    click (bx, row (0));
+    until ("a missing file is reported", [&] { return d.getState (0).phase == Phase::Failed && d.getState (0).message.contains ("browser"); });
+    settle (proc, 512, 48000.0);
+    AudioBuffer<float> b (2, 512);
+    MidiBuffer m;
+    float loudest = 0;
+    for (int i = 0; i < 100; ++i)
+    {
+        b.clear();
+        if (i == 0) b.setSample (0, 0, 1.0f);
+        proc.processBlock (b, m);
+        if (i > 5) loudest = std::max (loudest, b.getMagnitude (0, 512));
+    }
+    check (loudest > 1e-5f, "the reverb sounds: " + String (loudest));
     return failures;
 }
 
@@ -2649,7 +2669,6 @@ int pictures (const File& outDir, float scale)
     click (930, 390); shot ("equaliser");
     click (530, 390);
     ed->fileDragEnter ({}, 0, 0); ed->getGui().update ({}); shot ("drop"); ed->fileDragExit ({}); ed->getGui().update ({});
-    ed->getGui().openPack(); shot ("pack"); click (-100, 5);
     ed->getGui().openAbout(); shot ("about"); click (-100, 5);
     ed->getGui().openSetup(); shot ("setup"); click (-100, 5);
     click (-18, 100); shot ("folded"); std::cout << "folded: " << (int) ed->getGui().isFolded() << std::endl;
@@ -2676,7 +2695,8 @@ int main (int argc, char* argv[])
     if (cmd == "plain") return setcheck::plain (File (args[1]));
     if (cmd == "decays") return setcheck::decays (File (args[1]), File (opt ("--work", "")));
     if (cmd == "switching") return setcheck::switching (File (opt ("--work", "")));
-    if (cmd == "loading") return setcheck::loading (File (opt ("--work", "")));
+    if (cmd == "cursor" && args.size() > 1) return cmdCursor (args[1]);
+    if (cmd == "download") return setcheck::download (File (opt ("--out", "")));
     if (cmd == "empty") return setcheck::empty (File (opt ("--work", "")));
     if (cmd == "build") return setcheck::build (File (args[1]), opt ("--out", "").isNotEmpty() ? File (opt ("--out", "")) : File());
     if (cmd == "pictures") return setcheck::pictures (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/pictures")), opt ("--scale", "1").getFloatValue());
@@ -2693,7 +2713,7 @@ int main (int argc, char* argv[])
     if (cmd == "blocks") return cmdBlocks (rate, opt ("--block", "512").getIntValue(), opt ("--seconds", "20").getDoubleValue());
     if (cmd == "gui") return cmdGui (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/gui")), rate, opt ("--block", "512").getIntValue(), opt ("--scale", "1").getFloatValue(), opt ("--theme", "violet") == "light", opt ("--colour", "-1").getIntValue());
 
-    std::cout << "vaporvisor-dev empty --work folder | files data --work folder [--pack file] | build data [--out pack] | plain data | measure data | pictures | plugin | gui | surround | sursweep | weave | eq | motion | blocks | vst3 --path file  [--block n] [--rate hz]"
+    std::cout << "vaporvisor-dev empty --work folder | download (tools/download_check.py) | cursor window (tools/cursor_check.c) | files data --work folder [--pack file] | build data [--out pack] | plain data | measure data | pictures | plugin | gui | surround | sursweep | weave | eq | motion | blocks | vst3 --path file  [--block n] [--rate hz]"
               << std::endl;
     return cmd == "help" ? 0 : 1;
 }

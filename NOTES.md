@@ -7,8 +7,10 @@ JUCE VST3 / CLAP / AU convolution reverb made from Numinous960 1.0.2, Fabled480 
 - `src/concert7/` Concert7's DSP as in Sublime7, with one addition: `designIR` and `prepareSourceTake` take a stop check, so a long program can be left at once.
 - `src/vapor/` the generator from Vapor (`setinfo.h` finds the description in a data file).
 - `src/visor/SetInfo.*` the description of a set, `SetFiles.*` finding, opening, removing (`SetFiles`) and bringing in (`SetImporter`) set files, `Library.*` the programs of one set.
+- `src/visor/SetDownload.*` the public sets and their downloads, one at a time, kept as `<name>.irpack.download` until complete and checked. A new public set needs a line in `SetDownload::sets()`. On Linux libcurl is loaded only when it is needed.
 - `src/visor/VaporSource.*` one take (`VaporBank`) and takes 2 to 8 in the background (`VaporTakes`). `VaporPack.*`, `PackBuilder.*` the `.irpack` file.
 - `src/plugin/` processor, parameters, shared state, editor glue. `src/gui/` the window.
+- `patches/` changes to the libraries, applied by CMake at configure time: CLAP surround ports, and on Linux an arrow as JUCE's normal cursor instead of whatever the host window shows (check: `tools/cursor_check.c`).
 - `resources/sets/*.vset` the descriptions of Vapor7, Vapor480 and Vapor960, built in because the published files carry none: `[u32 JSON length][zlib JSON]`.
 - `tools/title.py` draws the title outlines into `src/gui/title.inc` (needs fonttools and uharfbuzz).
 
@@ -49,12 +51,12 @@ The folders `VaporVisor`, `Sublime7`, `Fabled480` and `Numinous960` in the user'
 Build `VaporVisorDev`, then run it with `HOME` and `XDG_DATA_HOME` set to scratch folders, so your own settings and sets stay as they are:
 
 - `empty --work <folder>`: no set installed. This one runs on every release build.
+- `python3 tools/download_check.py <VaporVisorDev> <Vapor480.irpack> <Vapor960.irpack> <work folder>`: the set list against a local server: queue, stop, carry on, lost connection, damaged and missing file.
 - `files <data> --work <folder> [--pack <file>]`: damaged files, import, sessions, automation, removal, pack alone and together. The work folder must hold a file named `vaporvisor-check`.
 - `switching --work <folder>`: time to switch between the sets in the scratch data folder, and the memory they take.
-- `loading --work <folder>`: the loading circle shows during a long load and goes away after it, also after quick changes, with Weave switched and in an offline render. Saves pictures in the work folder.
 - `decays <data> --work <folder>`: every program shows its own decay time, also after quick changes and with audio stopped. Use a file without a description and one with.
 - `plain <data>`: a data file without a description. `build <data> [--out <pack>]`: size estimate, and a whole pack compared with its data.
-- `plugin`, `gui`, `surround`, `sursweep --quick`, `weave`, `eq`, `motion`, `live`, `blocks`, `vst3 --path <file>`: need a set in the scratch data folder. `motion` expects one that starts with Motion on, such as Vapor960. With a pack beside the data file they finish in seconds.
+- `plugin` (with Vapor480 or Vapor960 first in the list: its ducker check needs a long "Large Hall"), `gui`, `surround`, `sursweep --quick`, `weave`, `eq`, `motion`, `live`, `blocks`, `vst3 --path <file>`: need a set in the scratch data folder. `motion` expects one that starts with Motion on, such as Vapor960. With a pack beside the data file they finish in seconds.
 
 ## Installers
 

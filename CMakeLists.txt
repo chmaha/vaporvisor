@@ -4,7 +4,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET 10.13 CACHE STRING "Minimum macOS version")
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" CACHE STRING "Runtime Library")
 
-project(VAPORVISOR VERSION 1.0.2 LANGUAGES C CXX)
+project(VAPORVISOR VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,6 +15,19 @@ set(VAPORVISOR_NAME "VaporVisor")
 set(VAPORVISOR_CODE VpVs)
 set(VAPORVISOR_ID com.github.chmaha.vaporvisor)
 
+if(UNIX AND NOT APPLE)
+    set(VAPORVISOR_JUCE "${CMAKE_CURRENT_SOURCE_DIR}/libs/JUCE")
+    set(VAPORVISOR_JUCE_PATCH "${CMAKE_CURRENT_SOURCE_DIR}/patches/juce-linux-normal-cursor.patch")
+    execute_process(COMMAND patch --binary -p1 -R -s -f --dry-run -i "${VAPORVISOR_JUCE_PATCH}" WORKING_DIRECTORY "${VAPORVISOR_JUCE}"
+                    RESULT_VARIABLE VAPORVISOR_JUCE_DONE OUTPUT_QUIET ERROR_QUIET)
+    if(NOT VAPORVISOR_JUCE_DONE EQUAL 0)
+        execute_process(COMMAND patch --binary -p1 -N -s -i "${VAPORVISOR_JUCE_PATCH}" WORKING_DIRECTORY "${VAPORVISOR_JUCE}"
+                        RESULT_VARIABLE VAPORVISOR_JUCE_OK)
+        if(NOT VAPORVISOR_JUCE_OK EQUAL 0)
+            message(FATAL_ERROR "Could not apply ${VAPORVISOR_JUCE_PATCH}")
+        endif()
+    endif()
+endif()
 add_subdirectory(libs/JUCE)
 if(VAPORVISOR_CLAP)
     set(VAPORVISOR_CJE "${CMAKE_CURRENT_SOURCE_DIR}/libs/clap-juce-extensions")
@@ -75,13 +88,17 @@ add_custom_target(visor_fonts DEPENDS ${VISOR_FONT_INCS})
 set(VISOR_DEFINITIONS
     VAPORVISOR_VERSION="${PROJECT_VERSION}"
     JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
+    JUCE_USE_CURL=1
+    JUCE_LOAD_CURL_SYMBOLS_LAZILY=1
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
 if(APPLE)
     list(APPEND VISOR_DEFINITIONS AUDIOFFT_APPLE_ACCELERATE)
 endif()
 function(visor_configure_target target)
+    get_target_property(own ${target} COMPILE_DEFINITIONS)
+    list(FILTER own EXCLUDE REGEX "^JUCE_USE_CURL=")
+    set_target_properties(${target} PROPERTIES COMPILE_DEFINITIONS "${own}")
     target_sources(${target} PRIVATE ${CONCERT7_SOURCES} ${VISOR_DSP_SOURCES} ${FFTCONVOLVER_SOURCES} ${GUI_SOURCES})
     add_dependencies(${target} visor_fonts)
     target_include_directories(${target} PRIVATE

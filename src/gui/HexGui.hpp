@@ -34,16 +34,13 @@ public:
     int designHeight() const override { return expanded ? kExpandedH : kCollapsedH; }
     bool update (const GuiInput& in) override;
     void draw (Gfx& g, int width, int height) override;
-    bool wantsTimer() const override { return (tipId >= 0 && ! tipOn) || setupOpen || packOpen || importing || dragging; }
+    bool wantsTimer() const override { return (tipId >= 0 && ! tipOn) || setupOpen || importing || downloading || dragging; }
     void openSetup() { setupOpen = true; }
     void closeSetup() { setupOpen = false; }
     bool setupShown() const { return setupOpen; }
     void openOptionsMenu();
-    bool offersPack() const { return bank.canBuildPack; }
     void openAbout() { aboutOpen = true; }
     bool aboutShown() const { return aboutOpen; }
-    void openPack() { packOpen = true; }
-    bool packShown() const { return packOpen; }
     void setLookStyle (int s) override { look = s; bgKey[0] = -1; }
 #if VAPORVISOR_DEVTOOL
     void devShow (bool e, int tab, int group = 0) { setExpanded (e); panelTab = tab; groupTab = group; }
@@ -150,10 +147,8 @@ private:
     bool setupOpen = false;
     void layoutAbout();
     void drawAbout();
-    bool aboutOpen = false, packOpen = false;
-    std::string packKey;
-    void layoutPack();
-    void drawPack();
+    bool aboutOpen = false, downloading = false;
+    std::string onlineKey;
     std::string setupKey;
     void drawHexTip();
     int tipId = -1, tipLast = -1;

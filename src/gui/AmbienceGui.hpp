@@ -45,7 +45,7 @@ struct Bank
     int numSets;
     const char* const* setNames;
     const int* catSet;
-    bool ready, canBuildPack;
+    bool ready;
     const std::vector<uint32_t>* darkAccents;
     const std::vector<uint32_t>* lightAccents;
     const std::vector<struct BankSet>* sets;
@@ -64,16 +64,13 @@ struct ImportState
     std::string file;
 };
 
-namespace SetupAction { enum { kChooseFile, kOpenWebsite, kBuildPack, kStopPack, kCancelImport, kFoldSets, kUnfoldSets, kSelectSet, kRemoveSet }; }
+namespace SetupAction { enum { kChooseFile, kOpenWebsite, kOnlineSet, kCancelImport, kFoldSets, kUnfoldSets, kSelectSet, kRemoveSet }; }
 
-struct PackState
+struct OnlineRow
 {
-    enum { kIdle, kBuilding, kChecking, kStopped, kDone, kFailed };
-    int phase = kIdle;
-    int done = 0, total = 0;
-    std::string size, left, message, file, name, expected;
-    int programs = 0;
-    bool started = false, outdated = false;
+    std::string name, detail, status, button;
+    double progress = -1;
+    bool problem = false, busy = false;
 };
 
 struct MenuItem
@@ -114,9 +111,8 @@ public:
     virtual void setupAction (int, int = 0) {}
     virtual ImportState importState() const { return {}; }
     virtual std::string notice() const { return {}; }
-    virtual double loadingGlow() const { return 0; }
     virtual bool draggingFiles() const { return false; }
-    virtual PackState packState() const { return {}; }
+    virtual std::vector<OnlineRow> onlineSets() const { return {}; }
     virtual void presetAction (bool) {}
 };
 

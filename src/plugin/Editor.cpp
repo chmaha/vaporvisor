@@ -132,7 +132,7 @@ void VisorEditor::buildBank()
     if (names.empty())
     {
         cats.push_back ("Start");
-        names.push_back (sets.empty() ? "Add a set" : "Choose a set");
+        names.push_back (sets.empty() ? "Get a set" : "Choose a set");
     }
     for (const auto& c : cats) catPtrs.push_back (c.c_str());
     programs.resize (names.size());
@@ -151,7 +151,6 @@ void VisorEditor::buildBank()
     bank.darkAccents = &darkAccents;
     bank.lightAccents = &lightAccents;
     bank.sets = &sets;
-    bank.canBuildPack = canBuildPack();
     bank.variant = 2;
     bank.numParams = 0;
     bank.numSets = 1;
@@ -364,8 +363,14 @@ void VisorEditor::setupAction (int action, int index)
     namespace A = ambience::SetupAction;
     auto& shared = proc.getShared();
     if (action == A::kOpenWebsite) URL ("https://chmaha.github.io/vapor/").launchInDefaultBrowser();
-    else if (action == A::kBuildPack) showProblem (shared.buildPack (shown->getBank()));
-    else if (action == A::kStopPack) shared.getPackBuilder().stop();
+    else if (action == A::kOnlineSet)
+    {
+        using Phase = SetDownload::Phase;
+        auto& download = shared.getDownload();
+        const auto phase = download.getState (index).phase;
+        if (phase == Phase::Downloading || phase == Phase::Waiting) download.stop (index);
+        else if (phase != Phase::Checking) download.start (index);
+    }
     else if (action == A::kCancelImport) shared.getImporter().cancel();
     else if (action == A::kFoldSets || action == A::kUnfoldSets) shared.setSetsFolded (action == A::kFoldSets);
     else if (action == A::kSelectSet && isPositiveAndBelow (index, setIds.size())) showProblem (proc.selectSet (setIds[index]));
@@ -423,44 +428,63 @@ void VisorEditor::presetAction (bool save)
     });
 }
 
-bool VisorEditor::canBuildPack() const { return shown != nullptr && shown->getBank() != nullptr && shown->getBank()->canGenerate(); }
-
-ambience::PackState VisorEditor::packState() const
+std::vector<ambience::OnlineRow> VisorEditor::onlineSets() const
 {
-    using P = ambience::PackState;
-    using Phase = PackBuilder::Phase;
-    auto& builder = proc.getShared().getPackBuilder();
-    P s;
-    const auto bank = shown->getBank();
-    if (bank == nullptr) return s;
-    const auto active = builder.getBank();
-    const bool mine = active == bank;
-    s.name = (builder.isBusy() && active != nullptr ? active : bank)->setName().toStdString();
-    s.programs = bank->size();
-    s.expected = File::descriptionOfSizeInBytes (PackBuilder::bytesFor (*bank)).toStdString();
-    switch (mine || builder.isBusy() ? builder.getPhase() : Phase::Idle)
+    using Phase = SetDownload::Phase;
+    auto& shared = proc.getShared();
+    std::vector<ambience::OnlineRow> rows;
+    const auto& all = SetDownload::sets();
+    for (int i = 0; i < (int) all.size(); ++i)
     {
-        case Phase::Building: s.phase = P::kBuilding; break;
-        case Phase::Checking: s.phase = P::kChecking; break;
-        case Phase::Stopped: s.phase = P::kStopped; break;
-        case Phase::Done: s.phase = P::kDone; break;
-        case Phase::Failed: s.phase = P::kFailed; break;
-        case Phase::Idle: break;
+        const auto& set = all[(size_t) i];
+        const auto s = shared.getDownload().getState (i);
+        SetEntry have;
+        const bool found = shared.getSets().find (set.id, have);
+        ambience::OnlineRow r;
+        r.name = set.name;
+        r.detail = set.about;
+        const auto size = set.bytes >= 1000000000 ? String ((double) set.bytes / 1e9, 1) + " GB" : String ((set.bytes + 500000) / 1000000) + " MB";
+        r.status = (String (set.programs) + " programs, " + size).toStdString();
+        r.button = SetDownload::unfinished (set).existsAsFile() ? "CARRY ON" : "DOWNLOAD";
+        if (s.phase == Phase::Waiting)
+        {
+            r.status = "Waiting for its turn";
+            r.button = "STOP";
+            r.busy = true;
+        }
+        else if (s.phase == Phase::Downloading)
+        {
+            auto text = String (s.done / 1000000) + " of " + String (s.total / 1000000) + " MB";
+            if (s.secondsLeft >= 5400) text << ", about " << String (s.secondsLeft / 3600.0, 1) << " hours left";
+            else if (s.secondsLeft >= 90) text << ", about " << (s.secondsLeft + 30) / 60 << " minutes left";
+            else if (s.secondsLeft >= 0) text << (s.secondsLeft >= 60 ? ", about a minute left" : ", less than a minute left");
+            r.status = text.toStdString();
+            r.progress = s.total > 0 ? (double) s.done / (double) s.total : 0.0;
+            r.button = "STOP";
+            r.busy = true;
+        }
+        else if (s.phase == Phase::Checking)
+        {
+            r.status = "Checking the file ...";
+            r.progress = 1.0;
+            r.button = {};
+            r.busy = true;
+        }
+        else if (found && have.pack != File())
+        {
+            r.status = (String (set.programs) + " programs, installed").toStdString();
+            r.button = {};
+        }
+        else if (s.phase == Phase::Failed)
+        {
+            r.status = s.message.toStdString();
+            r.problem = true;
+            r.button = "TRY AGAIN";
+        }
+        else if (found) r.status += ". You have the data file; the IR pack loads faster";
+        rows.push_back (std::move (r));
     }
-    s.done = builder.getDone();
-    s.total = builder.getTotal();
-    s.size = File::descriptionOfSizeInBytes (builder.getSize()).toStdString();
-    s.message = builder.getMessage().toStdString();
-    if (const int left = builder.getSecondsLeft(); left >= 0)
-        s.left = (left < 90 ? String ("about a minute left") : "about " + String ((left + 30) / 60) + " minutes left").toStdString();
-    if (const int left = builder.getSecondsLeft(); left >= 5400) s.left = ("about " + String (left / 3600.0, 1) + " hours left").toStdString();
-    if (mine || ! builder.isBusy())
-    {
-        if (const auto pack = bank->getPack()) s.file = pack->getFile().getFullPathName().toStdString();
-        s.outdated = bank->packIsOutdated();
-    }
-    s.started = proc.getShared().canCarryOnPack (*bank);
-    return s;
+    return rows;
 }
 
 void VisorEditor::showProblem (const String& message)
@@ -627,15 +651,6 @@ void VisorEditor::timerCallback()
         refreshBank();
         if (none && ! sets.empty()) gui->closeSetup();
         dirty = true;
-    }
-    {
-        const double now = Time::getMillisecondCounterHiRes() * 0.001;
-        double next = 0;
-        if (! proc.isLoadingIRs()) loadingSince = 0;
-        else if (loadingSince <= 0) loadingSince = now;
-        else if (const double t = now - loadingSince - 0.15; t > 0)
-            next = 0.15 + 0.85 * (0.5 - 0.5 * std::cos (MathConstants<double>::twoPi * t / 1.6));
-        if (std::abs (next - glow) > 0.05 || (next <= 0) != (glow <= 0)) { glow = next; dirty = true; }
     }
     if (const auto said = notice(); said != lastNotice) { lastNotice = said; dirty = true; }
     if (bank.numPrograms > 0)

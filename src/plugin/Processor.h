@@ -110,7 +110,6 @@ public:
     void setUnderSampling (bool on);
 
     bool waitUntilIdle (int timeoutMs);
-    bool isLoadingIRs() const { return loadingIRs.load(); }
 
     float getEffectivePredelayMs() const;
     float getEffectiveDelayMs() const;
@@ -200,7 +199,7 @@ private:
     std::mutex buildMutex;
     std::atomic<bool> abortBuild { false };
     std::atomic<bool> rebuildRequested { false };
-    std::atomic<bool> building { false }, loadingIRs { false };
+    std::atomic<bool> building { false };
     static constexpr double kSettleMs = 150.0;
     static constexpr double kStalledMs = 400.0;
     std::atomic<double> lastRequestMs { 0.0 };

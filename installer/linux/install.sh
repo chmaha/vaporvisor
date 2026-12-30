@@ -76,5 +76,5 @@ echo "  VST3    $vst3_dir/VaporVisor.vst3"
 echo "  CLAP    $clap_dir/VaporVisor.clap"
 echo "  manual  $data_dir/VaporVisor Manual.pdf"
 echo
-echo "VaporVisor comes without reverbs. Download a set from https://github.com/chmaha/vapor/releases"
-echo "and drop its .irdata file on the window."
+echo "VaporVisor comes without reverbs. Open it in your host and choose the sets to download,"
+echo "or drop a set's .irpack file on the window."

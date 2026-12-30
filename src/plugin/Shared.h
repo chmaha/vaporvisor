@@ -7,7 +7,7 @@
 #include <memory>
 #include <mutex>
 #include "Parameters.h"
-#include "visor/PackBuilder.h"
+#include "visor/SetDownload.h"
 #include "visor/SetFiles.h"
 
 namespace visor
@@ -19,11 +19,7 @@ public:
 
     SetFiles& getSets() { return sets; }
     SetImporter& getImporter() { return importer; }
-    PackBuilder& getPackBuilder() { return packBuilder; }
-
-    static juce::File packTarget (const VaporBank& bank);
-    juce::String buildPack (const std::shared_ptr<VaporBank>& bank);
-    bool canCarryOnPack (const VaporBank& bank) const;
+    SetDownload& getDownload() { return download; }
 
     juce::String getFirstSetId() const;
     void setLastSetId (const juce::String& id);
@@ -52,6 +48,6 @@ private:
     int colour = 0;
     SetFiles sets;
     SetImporter importer { sets };
-    PackBuilder packBuilder;
+    SetDownload download { sets };
 };
 }

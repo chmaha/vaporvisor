@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""download_check.py <VaporVisorDev> <Vapor480.irpack> <Vapor960.irpack> <work folder>: the set list against a local server."""
+import http.server, os, re, subprocess, sys, threading, time
+
+dev, p480, p960, work = [os.path.abspath(p) for p in sys.argv[1:5]]
+SPEED = 150_000_000
+ranges, asked7 = {}, []
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        name = self.path.split('/')[-1]
+        if self.path.startswith('/moved'):
+            self.serve(p480 if '480' in name else p960, name); return
+        if name == 'Vapor7.irpack':
+            asked7.append(1)
+            if len(asked7) > 1: self.send_error(404)
+            else: self.serve(p480, name, 5_000_000)
+            return
+        self.send_response(302); self.send_header('Location', '/moved/' + name); self.send_header('Content-Length', '0'); self.end_headers()
+
+    def serve(self, path, name, size=None):
+        size = size or os.path.getsize(path)
+        want = re.match(r'bytes=(\d+)-', self.headers.get('Range', ''))
+        at = int(want[1]) if want else 0
+        first = name not in ranges
+        ranges.setdefault(name, []).append(at)
+        self.send_response(206 if want else 200)
+        self.send_header('Content-Length', str(size - at))
+        if want: self.send_header('Content-Range', f'bytes {at}-{size - 1}/{size}')
+        self.end_headers()
+        end = 200_000_000 if '960' in name and first else size
+        with open(path, 'rb') as f:
+            f.seek(at)
+            try:
+                while at < end:
+                    b = f.read(min(1 << 20, end - at)); self.wfile.write(b); at += len(b); time.sleep(len(b) / SPEED)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+        self.close_connection = True
+
+    def log_message(self, *_): pass
+
+
+server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+os.makedirs(work, exist_ok=True)
+env = {**os.environ, 'HOME': work, 'XDG_DATA_HOME': work + '/share', 'XDG_CONFIG_HOME': work + '/config', 'VAPORVISOR_SETS_URL': f'http://127.0.0.1:{server.server_port}/'}
+r = subprocess.run([dev, 'download', '--out', work + '/pictures'], env=env, cwd=work, timeout=280)
+print('asked for', ranges)
+bad = r.returncode != 0 or len(ranges['Vapor960.irpack']) < 2 or not all(v[-1] > 0 for k, v in ranges.items() if k != 'Vapor7.irpack')
+print('FAILED' if bad else 'all passed')
+sys.exit(bad)

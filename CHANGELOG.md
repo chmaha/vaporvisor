@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-30)
 
-- A circle beside the preset name pulses while the IRs load.
+- New: get your sets in the window. **Get Sets** lists Vapor7, Vapor480 and Vapor960 with a **Download** button for each. You can stop and carry on later, queue several, and keep playing meanwhile.
+- Sets are now IR packs, which load much faster than the small `.irdata` files. Data files and projects made with them still play. Building an IR pack in the plugin is gone: download it instead.
+- Fixed: on Linux, the mouse pointer could keep the host's shape inside the window, such as REAPER's trim or fade cursor.
 
 ## 1.0.2
 
