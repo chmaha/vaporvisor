@@ -2677,6 +2677,33 @@ int download (const File& outDir)
     return failures;
 }
 
+int online (const File& work, const String& id)
+{
+    int failures = 0;
+    auto check = [&] (bool ok, const String& m) { std::cout << (ok ? "ok   " : "FAIL ") << m << std::endl; if (! ok) ++failures; };
+    if (! visor::SetFiles::userFolder().isAChildOf (work)) { std::cout << "FAIL set XDG_DATA_HOME inside " << work.getFullPathName() << std::endl; return 1; }
+    const auto kept = work.getChildFile ("online.json");
+    kept.deleteFile();
+    visor::SetCatalog catalog (kept);
+    catalog.refresh();
+    while (catalog.isBusy()) Thread::sleep (20);
+    check (kept.existsAsFile(), "the public list is there");
+    visor::SetFiles files;
+    visor::SetDownload download (files);
+    for (const auto& s : *catalog.list())
+    {
+        std::cout << "     " << s.name << ", " << s.programs << " programs, " << s.bytes << " bytes" << std::endl;
+        if (s.id == id) download.start (s);
+    }
+    while (download.isBusy()) Thread::sleep (50);
+    if (id.isEmpty()) return failures;
+    const auto state = download.getState (id);
+    visor::SetEntry entry;
+    check (state.phase == visor::SetDownload::Phase::Done, id + " arrives and is whole " + state.message);
+    check (files.find (id, entry) && entry.pack != File(), "and is in the set list");
+    return failures;
+}
+
 int build (const File& data, const File& target)
 {
     int failures = 0;
@@ -2786,6 +2813,7 @@ int main (int argc, char* argv[])
     if (cmd == "switching") return setcheck::switching (File (opt ("--work", "")));
     if (cmd == "cursor" && args.size() > 1) return cmdCursor (args[1]);
     if (cmd == "catalog") return setcheck::catalog (File (opt ("--work", "")));
+    if (cmd == "online") return setcheck::online (File (opt ("--work", "")), opt ("--set", ""));
     if (cmd == "download") return setcheck::download (File (opt ("--out", "")));
     if (cmd == "empty") return setcheck::empty (File (opt ("--work", "")));
     if (cmd == "build") return setcheck::build (File (args[1]), opt ("--out", "").isNotEmpty() ? File (opt ("--out", "")) : File());

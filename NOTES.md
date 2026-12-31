@@ -63,6 +63,7 @@ Build `VaporVisorDev`, then run it with `HOME` and `XDG_DATA_HOME` set to scratc
 
 - `empty --work <folder>`: no set installed. This one runs on every release build.
 - `python3 tools/download_check.py <VaporVisorDev> <Vapor480.irpack> <Vapor960.irpack> <work folder>`: the set list against a local server: reading, refusing and keeping the list, queue, stop, carry on, lost connection, damaged and missing file. One run at a time: VaporVisor allows one download per user.
+- `online --work <folder> [--set vaporplaces]`: the public list, and one set downloaded from GitHub.
 - `files <data> --work <folder> [--pack <file>]`: damaged files, import, sessions, automation, removal, pack alone and together. The work folder must hold a file named `vaporvisor-check`.
 - `switching --work <folder>`: time to switch between the sets in the scratch data folder, and the memory they take.
 - `decays <data> --work <folder>`: every program shows its own decay time, also after quick changes and with audio stopped. Use a file without a description and one with.
