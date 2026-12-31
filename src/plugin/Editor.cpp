@@ -368,8 +368,17 @@ void VisorEditor::setupAction (int action, int index)
         using Phase = SetDownload::Phase;
         auto& download = shared.getDownload();
         const auto phase = download.getState (index).phase;
+        SetEntry have;
         if (phase == Phase::Downloading || phase == Phase::Waiting) download.stop (index);
-        else if (phase != Phase::Checking) download.start (index);
+        else if (phase == Phase::Checking || ! isPositiveAndBelow (index, (int) SetDownload::sets().size())) return;
+        else if (shared.getSets().find (SetDownload::sets()[(size_t) index].id, have) && have.pack != File()) removeSet (have.id);
+        else download.start (index);
+    }
+    else if (action == A::kOpenFolder)
+    {
+        const auto folder = SetFiles::userFolder();
+        if (folder.createDirectory()) folder.revealToUser();
+        else showProblem ("Cannot open " + folder.getFullPathName() + ".");
     }
     else if (action == A::kCancelImport) shared.getImporter().cancel();
     else if (action == A::kFoldSets || action == A::kUnfoldSets) shared.setSetsFolded (action == A::kFoldSets);
@@ -472,8 +481,9 @@ std::vector<ambience::OnlineRow> VisorEditor::onlineSets() const
         }
         else if (found && have.pack != File())
         {
-            r.status = (String (set.programs) + " programs, installed").toStdString();
-            r.button = {};
+            r.status = (String (set.programs) + " programs, installed" + (have.own() || have.place.isEmpty() ? String() : " with " + have.place)).toStdString();
+            r.button = have.own() ? "REMOVE" : "";
+            r.installed = true;
         }
         else if (s.phase == Phase::Failed)
         {

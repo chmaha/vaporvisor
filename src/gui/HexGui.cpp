@@ -467,6 +467,7 @@ bool HexGui::update (const GuiInput& in)
             else if (hot >= kOnlineHit && hot < kOnlineHit + 20) host.setupAction (SetupAction::kOnlineSet, hot - kOnlineHit);
             else if (hot == 951) host.setupAction (importing ? SetupAction::kCancelImport : SetupAction::kChooseFile);
             else if (hot == 952) host.setupAction (SetupAction::kOpenWebsite);
+            else if (hot == 953) host.setupAction (SetupAction::kOpenFolder);
             else if (! (mx >= boxX0() && mx < boxX1() && my >= kSetupY0 && my < kSetupY1)) setupOpen = false;
             return true;
         }
@@ -871,6 +872,7 @@ void HexGui::layoutSetup()
             hits.push_back ({ boxX1() - 142, kOnlineY + i * kOnlineRow + 8, boxX1() - 32, kOnlineY + i * kOnlineRow + 36, kOnlineHit + i });
     hits.push_back ({ boxX0() + 32, kSetupY1 - 46, boxX0() + 192, kSetupY1 - 18, 951 });
     hits.push_back ({ boxX0() + 204, kSetupY1 - 46, boxX0() + 364, kSetupY1 - 18, 952 });
+    hits.push_back ({ boxX0() + 376, kSetupY1 - 46, boxX0() + 536, kSetupY1 - 18, 953 });
     hits.push_back ({ boxX1() - 122, kSetupY1 - 46, boxX1() - 32, kSetupY1 - 18, 950 });
 }
 
@@ -918,7 +920,7 @@ void HexGui::drawSetup()
             if (r.progress > 0) roundRect (x, y + 28, x + std::max (6.0, room * clampd (r.progress, 0, 1)), y + 34, 3, th.ac, 1);
         }
         else text (x, y + 31, fitted (r.detail, fSmall, room), fSmall, th.t3, 1, 0);
-        if (! r.button.empty()) drawButton (x1 - 110, y + 8, x1, y + 36, r.button.c_str(), ! r.busy, hot == kOnlineHit + i);
+        if (! r.button.empty()) drawButton (x1 - 110, y + 8, x1, y + 36, r.button.c_str(), ! r.busy && ! r.installed, hot == kOnlineHit + i);
     }
     const double z = kOnlineY + (double) rows.size() * kOnlineRow;
     hline (x, x1, z - 5, th.pe, 1);
@@ -927,6 +929,7 @@ void HexGui::drawSetup()
     else text (x, z + 16, "Already have a set's .irpack or .irdata file? Drop it on this window, or choose it.", fUi, th.t3, 1, 0);
     drawButton (x, y0, x + 160, y1, importing ? "STOP" : "CHOOSE FILE", false, hot == 951);
     drawButton (x + 172, y0, x + 332, y1, "IN BROWSER", false, hot == 952);
+    drawButton (x + 344, y0, x + 504, y1, "OPEN FOLDER", false, hot == 953);
     drawButton (boxX1() - 122, y0, x1, y1, "CLOSE", false, hot == 950);
 }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-30)
+
+- **Get Sets** now has a **Remove** button beside each set you have. It moves the files to the trash, after asking, as the cross in the set list does.
+- **Open Folder** in the same window shows the folder with your sets.
+
 ## 1.1.0 (2026-12-30)
 
 - New: get your sets in the window. **Get Sets** lists Vapor7, Vapor480 and Vapor960 with a **Download** button for each. You can stop and carry on later, queue several, and keep playing meanwhile.

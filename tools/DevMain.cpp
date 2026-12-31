@@ -2567,6 +2567,24 @@ int download (const File& outDir)
     pump (300);
     check (proc.getSetId() == "vapor960" && sets.list().size() == 2, "the set that plays stays");
     gui.openSetup();
+    pump (50);
+    shot ("sets-installed");
+    click (170 - gui.side() / 2.0 + 456, 396 - 32);
+    const auto answer = [&] (int button) {
+        click (bx, row (1));
+        auto* box = Component::getCurrentlyModalComponent();
+        check (box != nullptr, "removing asks first");
+        if (box != nullptr) box->exitModalState (button);
+        pump (200);
+    };
+    const auto pack480 = visor::SetDownload::target (visor::SetDownload::sets()[1]);
+    answer (0);
+    check (pack480.existsAsFile() && sets.list().size() == 2, "Keep leaves the set alone");
+    answer (1);
+    check (! pack480.existsAsFile() && sets.list().size() == 1 && proc.getSetId() == "vapor960", "Remove takes it away, and the other set plays on");
+    const auto rows = ed->onlineSets();
+    check (rows[1].button == "DOWNLOAD" && rows[2].button == "REMOVE", "and it can be downloaded again");
+    shot ("sets-removed");
     click (bx, row (0));
     until ("a damaged file is refused", [&] { return d.getState (0).phase == Phase::Failed; });
     check (! visor::SetDownload::target (visor::SetDownload::sets()[0]).existsAsFile() && ! visor::SetDownload::unfinished (visor::SetDownload::sets()[0]).existsAsFile(), "and removed");

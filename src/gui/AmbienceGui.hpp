@@ -64,13 +64,13 @@ struct ImportState
     std::string file;
 };
 
-namespace SetupAction { enum { kChooseFile, kOpenWebsite, kOnlineSet, kCancelImport, kFoldSets, kUnfoldSets, kSelectSet, kRemoveSet }; }
+namespace SetupAction { enum { kChooseFile, kOpenWebsite, kOnlineSet, kCancelImport, kFoldSets, kUnfoldSets, kSelectSet, kRemoveSet, kOpenFolder }; }
 
 struct OnlineRow
 {
     std::string name, detail, status, button;
     double progress = -1;
-    bool problem = false, busy = false;
+    bool problem = false, busy = false, installed = false;
 };
 
 struct MenuItem

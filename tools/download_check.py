@@ -45,9 +45,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 os.makedirs(work, exist_ok=True)
-env = {**os.environ, 'HOME': work, 'XDG_DATA_HOME': work + '/share', 'XDG_CONFIG_HOME': work + '/config', 'VAPORVISOR_SETS_URL': f'http://127.0.0.1:{server.server_port}/'}
+opened = work + "/opened.txt"
+os.makedirs(work + "/bin", exist_ok=True)
+with open(work + "/bin/xdg-open", "w") as f: f.write(f"#!/bin/sh\nprintf %s \"$1\" > \"{opened}\"\n")
+os.chmod(work + "/bin/xdg-open", 0o755)
+env = {**os.environ, "PATH": work + "/bin:" + os.environ["PATH"], 'HOME': work, 'XDG_DATA_HOME': work + '/share', 'XDG_CONFIG_HOME': work + '/config', 'VAPORVISOR_SETS_URL': f'http://127.0.0.1:{server.server_port}/'}
 r = subprocess.run([dev, 'download', '--out', work + '/pictures'], env=env, cwd=work, timeout=280)
 print('asked for', ranges)
-bad = r.returncode != 0 or len(ranges['Vapor960.irpack']) < 2 or not all(v[-1] > 0 for k, v in ranges.items() if k != 'Vapor7.irpack')
+folder = open(opened).read() if os.path.exists(opened) else ""
+print("opened", folder)
+bad = r.returncode != 0 or folder.rstrip("/") != work + "/share/VaporVisor" or len(ranges['Vapor960.irpack']) < 2 or not all(v[-1] > 0 for k, v in ranges.items() if k != 'Vapor7.irpack')
 print('FAILED' if bad else 'all passed')
 sys.exit(bad)
