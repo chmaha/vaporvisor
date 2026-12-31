@@ -367,12 +367,14 @@ void VisorEditor::setupAction (int action, int index)
     {
         using Phase = SetDownload::Phase;
         auto& download = shared.getDownload();
-        const auto phase = download.getState (index).phase;
+        if (online == nullptr || ! isPositiveAndBelow (index, (int) online->size())) return;
+        const auto& set = (*online)[(size_t) index];
+        const auto phase = download.getState (set.id).phase;
         SetEntry have;
-        if (phase == Phase::Downloading || phase == Phase::Waiting) download.stop (index);
-        else if (phase == Phase::Checking || ! isPositiveAndBelow (index, (int) SetDownload::sets().size())) return;
-        else if (shared.getSets().find (SetDownload::sets()[(size_t) index].id, have) && have.pack != File()) removeSet (have.id);
-        else download.start (index);
+        if (phase == Phase::Downloading || phase == Phase::Waiting) download.stop (set.id);
+        else if (phase == Phase::Checking) return;
+        else if (shared.getSets().find (set.id, have) && have.pack != File()) removeSet (have.id);
+        else if (set.playable()) download.start (set);
     }
     else if (action == A::kOpenFolder)
     {
@@ -442,16 +444,15 @@ std::vector<ambience::OnlineRow> VisorEditor::onlineSets() const
     using Phase = SetDownload::Phase;
     auto& shared = proc.getShared();
     std::vector<ambience::OnlineRow> rows;
-    const auto& all = SetDownload::sets();
-    for (int i = 0; i < (int) all.size(); ++i)
+    if (online == nullptr) return rows;
+    for (const auto& set : *online)
     {
-        const auto& set = all[(size_t) i];
-        const auto s = shared.getDownload().getState (i);
+        const auto s = shared.getDownload().getState (set.id);
         SetEntry have;
         const bool found = shared.getSets().find (set.id, have);
         ambience::OnlineRow r;
-        r.name = set.name;
-        r.detail = set.about;
+        r.name = set.name.toStdString();
+        r.detail = set.about.toStdString();
         const auto size = set.bytes >= 1000000000 ? String ((double) set.bytes / 1e9, 1) + " GB" : String ((set.bytes + 500000) / 1000000) + " MB";
         r.status = (String (set.programs) + " programs, " + size).toStdString();
         r.button = SetDownload::unfinished (set).existsAsFile() ? "CARRY ON" : "DOWNLOAD";
@@ -484,6 +485,11 @@ std::vector<ambience::OnlineRow> VisorEditor::onlineSets() const
             r.status = (String (set.programs) + " programs, installed" + (have.own() || have.place.isEmpty() ? String() : " with " + have.place)).toStdString();
             r.button = have.own() ? "REMOVE" : "";
             r.installed = true;
+        }
+        else if (! set.playable())
+        {
+            r.status = ("Needs VaporVisor " + set.needs + " or newer").toStdString();
+            r.button = {};
         }
         else if (s.phase == Phase::Failed)
         {
@@ -624,6 +630,13 @@ void VisorEditor::requestSize (int w, int h)
 
 void VisorEditor::timerCallback()
 {
+    auto& catalog = proc.getShared().getCatalog();
+    if (const bool open = gui->setupShown(); open != setupSeen)
+    {
+        setupSeen = open;
+        if (open) catalog.refresh();
+    }
+    online = catalog.list();
     if (gui->wantsTimer())
     {
         in.now = Time::getMillisecondCounterHiRes() * 0.001;

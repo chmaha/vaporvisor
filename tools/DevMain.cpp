@@ -2501,6 +2501,50 @@ int empty (const File& work)
     return failures;
 }
 
+int catalog (const File& work)
+{
+    int failures = 0;
+    auto check = [&] (bool ok, const String& m) { std::cout << (ok ? "ok   " : "FAIL ") << m << std::endl; if (! ok) ++failures; };
+    const auto good = [] (const String& id, const String& name, const String& path, const String& more = {}) {
+        return "{\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"about\":\"x\",\"path\":\"" + path + "\",\"bytes\":5,\"sha256\":\"" + String::repeatedString ("ab", 32) + "\",\"programs\":3" + more + "}";
+    };
+    const auto list = [] (const StringArray& rows, int format = 1) { return "{\"format\":" + String (format) + ",\"sets\":[" + rows.joinIntoString (",") + "]}"; };
+    using visor::SetCatalog;
+    const auto fine = good ("a-1", "SetA", "a-1.0/A.irpack");
+    check (SetCatalog::read (list ({ fine })).size() == 1, "a good entry");
+    for (const auto& bad : { good ("a", "../A", "a/A.irpack"), good ("a", "A/B", "a/A.irpack"), good ("a", "A", "../A.irpack"), good ("a", "A", "a/b/A.irpack"), good ("a", "A", "https://example.org/A.irpack"),
+                             good ("a", "A", "a/A.exe"), good ("a", "", "a/A.irpack"), good ("", "A", "a/A.irpack"), good ("a", ".A", "a/A.irpack"), good ("a", "A", "a%2f/A.irpack"), good ("a", "A", "a/A.irpack", ",\"bytes\":-1"),
+                             good ("a", "A", "a/A.irpack", ",\"sha256\":\"12\""), good ("a", "A", "a/A.irpack", ",\"needs\":\"soon\""), String ("7"), String ("null"), String ("[]"), String ("{}") })
+        check (SetCatalog::read (list ({ bad, fine })).size() == 1, "left out: " + bad.substring (0, 70));
+    check (SetCatalog::read (list ({ fine, fine })).size() == 1, "no set twice");
+    check (SetCatalog::read (list ({ fine }, 2)).empty() && SetCatalog::read ("").empty() && SetCatalog::read ("<html>").empty() && SetCatalog::read ("{\"format\":1,\"sets\":7}").empty(), "other files are refused");
+    auto needs = [&] (const String& v) { return SetCatalog::read (list ({ good ("a", "A", "a/A.irpack", ",\"needs\":\"" + v + "\"") })).front().playable(); };
+    check (needs ("1.2.0") && needs ("1.1.9") && needs ("1") && ! needs ("1.10.0") && ! needs ("99"), "versions compare by number");
+    StringArray many;
+    for (int i = 0; i < 500; ++i) many.add (good ("s" + String (i), "S" + String (i), "a/A.irpack"));
+    check (SetCatalog::read (list (many)).size() == 64, "at most 64 sets");
+    const auto kept = work.getChildFile ("catalog-kept.json");
+    kept.deleteFile();
+    auto settled = [] (SetCatalog& c) { c.refresh(); for (int i = 0; i < 1000 && c.isBusy(); ++i) Thread::sleep (20); return c.list()->size(); };
+    { SetCatalog c (kept); check (c.list()->size() == 8, "built-in list"); check (settled (c) == 9 && kept.existsAsFile(), "refreshed and kept"); }
+    { SetCatalog c (kept); check (c.list()->size() == 9, "the kept copy is used"); }
+    const auto url = SystemStats::getEnvironmentVariable ("VAPORVISOR_LIST_URL", {});
+    for (const char* bad : { "missing", "page", "newer", "huge", "nobody" })
+    {
+        setenv ("VAPORVISOR_LIST_URL", (String (bad) == "nobody" ? String ("http://127.0.0.1:9/") : url + "." + bad).toRawUTF8(), 1);
+        SetCatalog c (kept);
+        check (settled (c) == 9 && SetCatalog::read (kept.loadFileAsString()).size() == 9, String ("the kept copy stays: ") + bad);
+    }
+    setenv ("VAPORVISOR_LIST_URL", (url + ".slow").toRawUTF8(), 1);
+    const auto t = Time::getMillisecondCounter();
+    { SetCatalog c (kept); c.refresh(); Thread::sleep (300); }
+    check (Time::getMillisecondCounter() - t < 3000, "closing does not wait for a slow server: " + String (Time::getMillisecondCounter() - t) + " ms");
+    kept.replaceWithText ("broken");
+    { SetCatalog c (kept); check (c.list()->size() == 8, "a broken copy is ignored"); }
+    kept.deleteFile();
+    return failures;
+}
+
 int download (const File& outDir)
 {
     int failures = 0;
@@ -2514,6 +2558,7 @@ int download (const File& outDir)
     auto& gui = ed->getGui();
     auto& d = proc.getShared().getDownload();
     auto& sets = proc.getShared().getSets();
+    auto& catalog = proc.getShared().getCatalog();
     outDir.createDirectory();
     auto pump = [&] (int ms) { MessageManager::getInstance()->runDispatchLoopUntil (ms); ed->tick(); };
     auto shot = [&] (const String& name) {
@@ -2537,33 +2582,58 @@ int download (const File& outDir)
         pump (20);
     };
     auto until = [&] (const String& what, std::function<bool()> ok) {
-        for (int i = 0; i < 3000 && ! ok(); ++i) pump (20);
+        const auto end = Time::getMillisecondCounter() + 40000;
+        while (! ok() && Time::getMillisecondCounter() < end) pump (20);
         check (ok(), what);
+        if (! ok())
+            for (const auto& s : *catalog.list())
+                if (const auto now = d.getState (s.id); now.phase != Phase::Idle) std::cout << "     " << s.id << " phase " << (int) now.phase << ", " << now.done << " of " << now.total << " " << now.message << std::endl;
     };
     const double bx = 170 - gui.side() / 2.0 + 721 - 80;
-    auto row = [] (int i) { return 112.0 + 58 * i + 22; };
+    auto row = [] (int i) { return 112.0 + 46 * i + 18; };
+    const String ids[] = { "vapor7", "vapor480", "vapor960" };
+    auto set = [&] (int i) { return (*catalog.list())[(size_t) i]; };
+    check (catalog.list()->size() == 8, "the built-in list has eight sets");
     pump (50);
     check (gui.setupShown() && sets.list().empty(), "the list opens when there is no set");
+    until ("the list from the server is used", [&] { return catalog.list()->size() == 9 && ! catalog.isBusy(); });
+    pump (50);
+    check (set (8).name == "VaporLater" && ! set (8).playable(), "a set for a newer version is listed");
+    check (ed->onlineSets()[8].button.empty() && String (ed->onlineSets()[8].status).contains ("99.0"), "without a button, with the version it needs");
+    auto wheel = [&] (double w) {
+        ambience::GuiInput in;
+        in.mouseX = 100; in.mouseY = 100; in.now = clock += 0.05; in.wheel = w;
+        gui.update (in);
+        pump (20);
+    };
     shot ("sets-idle");
-    click (bx, row (1));
-    until ("Vapor480 arrives", [&] { return d.getState (1).phase == Phase::Downloading && d.getState (1).done > 0; });
+    for (int i = 0; i < 12; ++i) wheel (-1);
+    shot ("sets-end");
     click (bx, row (2));
-    check (d.getState (2).phase == Phase::Waiting, "Vapor960 waits for its turn");
+    check (d.getState (set (7).id).phase == Phase::Downloading || d.getState (set (7).id).phase == Phase::Waiting || d.getState (set (7).id).phase == Phase::Failed, "a click after scrolling reaches the set that shows");
+    check (d.getState ("vapor960").phase == Phase::Idle, "and no other");
+    until ("its missing file is reported", [&] { return d.getState (set (7).id).phase == Phase::Failed; });
+    click (170 - gui.side() / 2.0 + 721 - 17, 114);
+    check (gui.setupShown(), "the bar scrolls to the top");
+    click (bx, row (1));
+    until ("Vapor480 arrives", [&] { return d.getState (ids[1]).phase == Phase::Downloading && d.getState (ids[1]).done > 0; });
+    click (bx, row (2));
+    check (d.getState (ids[2]).phase == Phase::Waiting, "Vapor960 waits for its turn");
     pump (2300);
     shot ("sets-downloading");
     click (bx, row (1));
-    until ("Vapor480 stops, Vapor960 goes on", [&] { return d.getState (1).phase == Phase::Stopped && d.getState (2).phase == Phase::Downloading; });
-    const auto kept = visor::SetDownload::unfinished (visor::SetDownload::sets()[1]).getSize();
+    until ("Vapor480 stops, Vapor960 goes on", [&] { return d.getState (ids[1]).phase == Phase::Stopped && d.getState (ids[2]).phase == Phase::Downloading; });
+    const auto kept = visor::SetDownload::unfinished (set (1)).getSize();
     check (kept > 0, "what arrived is kept: " + String (kept));
     shot ("sets-stopped");
-    until ("Vapor960 is there", [&] { return d.getState (2).phase == Phase::Done; });
+    until ("Vapor960 is there", [&] { return d.getState (ids[2]).phase == Phase::Done; });
     until ("both instances play it", [&] { return proc.getSetId() == "vapor960" && second.getSetId() == "vapor960" && ! gui.setupShown(); });
     gui.openSetup();
     click (bx, row (1));
     gui.closeSetup();
-    until ("Vapor480 carries on", [&] { return d.getState (1).phase == Phase::Downloading && d.getState (1).done > kept; });
+    until ("Vapor480 carries on", [&] { return d.getState (ids[1]).phase == Phase::Downloading && d.getState (ids[1]).done > kept; });
     shot ("window-downloading");
-    until ("Vapor480 is there", [&] { return d.getState (1).phase == Phase::Done; });
+    until ("Vapor480 is there", [&] { return d.getState (ids[1]).phase == Phase::Done; });
     pump (300);
     check (proc.getSetId() == "vapor960" && sets.list().size() == 2, "the set that plays stays");
     gui.openSetup();
@@ -2574,10 +2644,11 @@ int download (const File& outDir)
         click (bx, row (1));
         auto* box = Component::getCurrentlyModalComponent();
         check (box != nullptr, "removing asks first");
+        if (box == nullptr) std::cout << "     phase " << (int) d.getState (ids[1]).phase << ", row " << ed->onlineSets()[1].button << " / " << ed->onlineSets()[1].status << ", list " << (gui.setupShown() ? "open" : "closed") << std::endl;
         if (box != nullptr) box->exitModalState (button);
         pump (200);
     };
-    const auto pack480 = visor::SetDownload::target (visor::SetDownload::sets()[1]);
+    const auto pack480 = visor::SetDownload::target (set (1));
     answer (0);
     check (pack480.existsAsFile() && sets.list().size() == 2, "Keep leaves the set alone");
     answer (1);
@@ -2586,11 +2657,11 @@ int download (const File& outDir)
     check (rows[1].button == "DOWNLOAD" && rows[2].button == "REMOVE", "and it can be downloaded again");
     shot ("sets-removed");
     click (bx, row (0));
-    until ("a damaged file is refused", [&] { return d.getState (0).phase == Phase::Failed; });
-    check (! visor::SetDownload::target (visor::SetDownload::sets()[0]).existsAsFile() && ! visor::SetDownload::unfinished (visor::SetDownload::sets()[0]).existsAsFile(), "and removed");
+    until ("a damaged file is refused", [&] { return d.getState (ids[0]).phase == Phase::Failed; });
+    check (! visor::SetDownload::target (set (0)).existsAsFile() && ! visor::SetDownload::unfinished (set (0)).existsAsFile(), "and removed");
     shot ("sets-failed");
     click (bx, row (0));
-    until ("a missing file is reported", [&] { return d.getState (0).phase == Phase::Failed && d.getState (0).message.contains ("browser"); });
+    until ("a missing file is reported", [&] { return d.getState (ids[0]).phase == Phase::Failed && d.getState (ids[0]).message.contains ("browser"); });
     settle (proc, 512, 48000.0);
     AudioBuffer<float> b (2, 512);
     MidiBuffer m;
@@ -2714,6 +2785,7 @@ int main (int argc, char* argv[])
     if (cmd == "decays") return setcheck::decays (File (args[1]), File (opt ("--work", "")));
     if (cmd == "switching") return setcheck::switching (File (opt ("--work", "")));
     if (cmd == "cursor" && args.size() > 1) return cmdCursor (args[1]);
+    if (cmd == "catalog") return setcheck::catalog (File (opt ("--work", "")));
     if (cmd == "download") return setcheck::download (File (opt ("--out", "")));
     if (cmd == "empty") return setcheck::empty (File (opt ("--work", "")));
     if (cmd == "build") return setcheck::build (File (args[1]), opt ("--out", "").isNotEmpty() ? File (opt ("--out", "")) : File());
@@ -2731,7 +2803,7 @@ int main (int argc, char* argv[])
     if (cmd == "blocks") return cmdBlocks (rate, opt ("--block", "512").getIntValue(), opt ("--seconds", "20").getDoubleValue());
     if (cmd == "gui") return cmdGui (File::getCurrentWorkingDirectory().getChildFile (opt ("--out", "build/gui")), rate, opt ("--block", "512").getIntValue(), opt ("--scale", "1").getFloatValue(), opt ("--theme", "violet") == "light", opt ("--colour", "-1").getIntValue());
 
-    std::cout << "vaporvisor-dev empty --work folder | download (tools/download_check.py) | cursor window (tools/cursor_check.c) | files data --work folder [--pack file] | build data [--out pack] | plain data | measure data | pictures | plugin | gui | surround | sursweep | weave | eq | motion | blocks | vst3 --path file  [--block n] [--rate hz]"
+    std::cout << "vaporvisor-dev empty --work folder | catalog, download (tools/download_check.py) | cursor window (tools/cursor_check.c) | files data --work folder [--pack file] | build data [--out pack] | plain data | measure data | pictures | plugin | gui | surround | sursweep | weave | eq | motion | blocks | vst3 --path file  [--block n] [--rate hz]"
               << std::endl;
     return cmd == "help" ? 0 : 1;
 }

@@ -3,6 +3,7 @@
 
 #include "SetDownload.h"
 #include "VaporPack.h"
+#include <juce_cryptography/juce_cryptography.h>
 
 using namespace juce;
 
@@ -19,15 +20,6 @@ String address (const OnlineSet& set)
 }
 }
 
-const std::vector<OnlineSet>& SetDownload::sets()
-{
-    static const std::vector<OnlineSet> all {
-        { "vapor7", "Vapor7", "Halls, plates, rooms, chambers, ambiences and spaces, modelled on the Bricasti M7", "vapor7-1.0/Vapor7.irpack", 1351758281, 221 },
-        { "vapor480", "Vapor480", "Halls, plates, rooms, ambiences and wild spaces, modelled on the Lexicon 480L", "vapor480-1.0/Vapor480.irpack", 682700437, 94 },
-        { "vapor960", "Vapor960", "Halls, chambers, plates, real places and effects, from measurements of 960L impulses", "vapor960-1.0/Vapor960.irpack", 519029186, 115 } };
-    return all;
-}
-
 SetDownload::~SetDownload()
 {
     signalThreadShouldExit();
@@ -38,58 +30,56 @@ SetDownload::~SetDownload()
     stopThread (20000);
 }
 
-void SetDownload::start (int index)
+void SetDownload::start (const OnlineSet& set)
 {
-    if (! isPositiveAndBelow (index, (int) sets().size())) return;
     {
         const ScopedLock sl (lock);
-        if (index == current || waiting.contains (index)) return;
-        waiting.add (index);
-        const auto& set = sets()[(size_t) index];
-        states[index] = { Phase::Waiting, unfinished (set).getSize(), set.bytes, -1, {} };
+        if (set.id == current || std::any_of (waiting.begin(), waiting.end(), [&] (const OnlineSet& w) { return w.id == set.id; })) return;
+        waiting.push_back (set);
+        states[set.id] = { Phase::Waiting, unfinished (set).getSize(), set.bytes, -1, {} };
         if (busy.exchange (true)) return;
     }
     stopThread (20000);
     startThread (Priority::low);
 }
 
-void SetDownload::stop (int index)
+void SetDownload::stop (const String& id)
 {
     {
         const ScopedLock sl (lock);
-        if (waiting.contains (index))
+        if (const auto it = std::find_if (waiting.begin(), waiting.end(), [&] (const OnlineSet& w) { return w.id == id; }); it != waiting.end())
         {
-            waiting.removeFirstMatchingValue (index);
-            states[index].phase = Phase::Stopped;
+            waiting.erase (it);
+            states[id].phase = Phase::Stopped;
             return;
         }
-        if (index != current) return;
+        if (id != current) return;
         leave = true;
     }
     const ScopedLock sl (streamLock);
     if (active != nullptr) active->cancel();
 }
 
-SetDownload::State SetDownload::getState (int index) const
+SetDownload::State SetDownload::getState (const String& id) const
 {
     const ScopedLock sl (lock);
-    const auto it = states.find (index);
+    const auto it = states.find (id);
     return it != states.end() ? it->second : State();
 }
 
-void SetDownload::show (int index, Phase phase, const String& message)
+void SetDownload::show (const String& id, Phase phase, const String& message)
 {
     const ScopedLock sl (lock);
-    auto& s = states[index];
+    auto& s = states[id];
     s.phase = phase;
     s.message = message;
     s.secondsLeft = -1;
 }
 
-SetDownload::Result SetDownload::fetch (int index, const File& part)
+SetDownload::Result SetDownload::fetch (const OnlineSet& set, const File& part)
 {
     const auto have = part.getSize();
-    WebInputStream web (URL (address (sets()[(size_t) index])), false);
+    WebInputStream web (URL (address (set)), false);
     web.withConnectionTimeout (15000).withNumRedirectsToFollow (8);
     if (have > 0) web.withExtraHeaders ("Range: bytes=" + String (have) + "-");
     struct Active
@@ -109,7 +99,7 @@ SetDownload::Result SetDownload::fetch (int index, const File& part)
     if (status != 200 && status != 206) return status >= 500 ? Result::Interrupted : Result::Refused;
     const auto from = status == 206 ? have : (int64) 0;
     const auto length = web.getTotalLength();
-    const auto total = length > 0 ? from + length : sets()[(size_t) index].bytes;
+    const auto total = length > 0 ? from + length : set.bytes;
     if (part.getParentDirectory().getBytesFreeOnVolume() < total - from) return Result::NoSpace;
 
     FileOutputStream out (part);
@@ -125,7 +115,7 @@ SetDownload::Result SetDownload::fetch (int index, const File& part)
         done += n;
         const double seconds = (Time::getMillisecondCounterHiRes() - began) * 0.001;
         const ScopedLock sl (lock);
-        auto& s = states[index];
+        auto& s = states[set.id];
         s.done = done;
         s.total = total;
         if (seconds > 2.0) s.secondsLeft = (int) jmin (1.0e6, seconds * (double) (total - done) / (double) (done - from));
@@ -135,14 +125,24 @@ SetDownload::Result SetDownload::fetch (int index, const File& part)
     return length > 0 && done == total ? Result::Complete : Result::Interrupted;
 }
 
-void SetDownload::bring (int index)
+bool SetDownload::isWhole (const OnlineSet& set, const File& file) const
 {
-    const auto& set = sets()[(size_t) index];
+    struct Watched : FileInputStream
+    {
+        Watched (const File& f, const SetDownload& o) : FileInputStream (f), owner (o) {}
+        int read (void* to, int most) override { return owner.threadShouldExit() ? 0 : FileInputStream::read (to, most); }
+        const SetDownload& owner;
+    } in { file, *this };
+    return file.getSize() == set.bytes && in.openedOk() && SHA256 (in).toHexString() == set.sha256;
+}
+
+void SetDownload::bring (const OnlineSet& set)
+{
     const auto file = target (set), part = unfinished (set), folder = file.getParentDirectory();
-    show (index, Phase::Downloading);
+    show (set.id, Phase::Downloading);
     InterProcessLock single ("VaporVisor download");
-    if (! single.enter (0)) return show (index, Phase::Failed, "Another program is already downloading sets. Try again when it has finished.");
-    if (! folder.createDirectory()) return show (index, Phase::Failed, "Cannot write to " + folder.getFullPathName() + ".");
+    if (! single.enter (0)) return show (set.id, Phase::Failed, "Another program is already downloading sets. Try again when it has finished.");
+    if (! folder.createDirectory()) return show (set.id, Phase::Failed, "Cannot write to " + folder.getFullPathName() + ".");
 
     auto result = Result::Interrupted;
     for (int tries = 0; tries < kTries && result == Result::Interrupted && ! stopped(); ++tries)
@@ -150,46 +150,48 @@ void SetDownload::bring (int index)
         for (int i = 0; i < 10 * tries && ! stopped(); ++i) wait (100);
         if (stopped()) break;
         const auto before = part.getSize();
-        result = fetch (index, part);
+        result = fetch (set, part);
         if (part.getSize() > before) tries = 0;
     }
-    if (stopped() && result != Result::Complete) return show (index, Phase::Stopped);
+    if (stopped() && result != Result::Complete) return show (set.id, Phase::Stopped);
     switch (result)
     {
         case Result::Complete: break;
-        case Result::Interrupted: return show (index, Phase::Failed, "The connection failed. What has arrived is kept.");
-        case Result::Refused: return show (index, Phase::Failed, "The file is not where VaporVisor expects it. Please use your browser.");
-        case Result::NoSpace: return show (index, Phase::Failed, "There is not enough free space in " + folder.getFullPathName() + ".");
-        case Result::CannotWrite: return show (index, Phase::Failed, "Cannot write to " + folder.getFullPathName() + ". Is the disk full?");
+        case Result::Interrupted: return show (set.id, Phase::Failed, "The connection failed. What has arrived is kept.");
+        case Result::Refused: return show (set.id, Phase::Failed, "The file is not where VaporVisor expects it. Please use your browser.");
+        case Result::NoSpace: return show (set.id, Phase::Failed, "There is not enough free space in " + folder.getFullPathName() + ".");
+        case Result::CannotWrite: return show (set.id, Phase::Failed, "Cannot write to " + folder.getFullPathName() + ". Is the disk full?");
     }
 
-    show (index, Phase::Checking);
-    if (const auto problem = VaporPack::check (part, [this] (double) { return ! threadShouldExit(); }); problem.isNotEmpty())
+    show (set.id, Phase::Checking);
+    if (const auto problem = VaporPack::check (part, [this] (double) { return ! threadShouldExit(); }); problem.isNotEmpty() || ! isWhole (set, part))
     {
         if (threadShouldExit()) return;
         part.deleteFile();
-        return show (index, Phase::Failed, "The file was damaged on its way. Please download it again.");
+        return show (set.id, Phase::Failed, "The file was damaged on its way. Please download it again.");
     }
-    if (! part.moveFileTo (file)) return show (index, Phase::Failed, "Cannot write " + file.getFullPathName() + ".");
+    if (! part.moveFileTo (file)) return show (set.id, Phase::Failed, "Cannot write " + file.getFullPathName() + ".");
     files.rescan();
-    show (index, Phase::Done);
+    show (set.id, Phase::Done);
 }
 
 void SetDownload::run()
 {
     for (;;)
     {
-        int next;
+        OnlineSet next;
         {
             const ScopedLock sl (lock);
             leave = false;
-            if (waiting.isEmpty() || threadShouldExit())
+            if (waiting.empty() || threadShouldExit())
             {
-                current = -1;
+                current = {};
                 busy = false;
                 return;
             }
-            next = current = waiting.removeAndReturn (0);
+            next = waiting.front();
+            waiting.erase (waiting.begin());
+            current = next.id;
         }
         bring (next);
     }

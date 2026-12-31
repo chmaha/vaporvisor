@@ -4,7 +4,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET 10.13 CACHE STRING "Minimum macOS version")
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" CACHE STRING "Runtime Library")
 
-project(VAPORVISOR VERSION 1.1.1 LANGUAGES C CXX)
+project(VAPORVISOR VERSION 1.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -83,6 +83,13 @@ foreach(nm Vapor7 Vapor480 Vapor960)
         VERBATIM)
     list(APPEND VISOR_FONT_INCS "${VISOR_GEN}/sets_${nm}.inc")
 endforeach()
+add_custom_command(
+    OUTPUT "${VISOR_GEN}/sets_list.inc"
+    COMMAND "${CMAKE_COMMAND}" -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/resources/sets/sets.json
+            -DOUTPUT=${VISOR_GEN}/sets_list.inc -DNAME=kSetList -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed.cmake
+    DEPENDS resources/sets/sets.json cmake/embed.cmake
+    VERBATIM)
+list(APPEND VISOR_FONT_INCS "${VISOR_GEN}/sets_list.inc")
 add_custom_target(visor_fonts DEPENDS ${VISOR_FONT_INCS})
 
 set(VISOR_DEFINITIONS
@@ -114,6 +121,7 @@ function(visor_configure_target target)
             juce::juce_audio_processors
             juce::juce_audio_formats
             juce::juce_dsp
+            juce::juce_cryptography
         PUBLIC
             juce::juce_recommended_config_flags)
     if(APPLE)

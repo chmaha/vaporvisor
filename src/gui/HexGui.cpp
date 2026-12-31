@@ -17,8 +17,8 @@ namespace ambience
 namespace
 {
 constexpr double kLcdEnd = 839, kTitleSplit = 3.923;
-constexpr double kSetupY0 = 16, kSetupY1 = 396, kOnlineY = 112, kOnlineRow = 58;
-constexpr int kOnlineHit = 980;
+constexpr double kSetupY0 = 16, kSetupY1 = 396, kOnlineY = 112, kOnlineRow = 46;
+constexpr int kOnlineHit = 1000, kOnlineBar = 956, kOnlineShown = 4;
 }
 
 HexGui::HexGui (const Bank& b, GuiHost& h) : AmbienceGui (b, h) {}
@@ -464,7 +464,12 @@ bool HexGui::update (const GuiInput& in)
         if (setupOpen)
         {
             if (hot == 950) setupOpen = false;
-            else if (hot >= kOnlineHit && hot < kOnlineHit + 20) host.setupAction (SetupAction::kOnlineSet, hot - kOnlineHit);
+            else if (hot >= kOnlineHit && hot < kOnlineHit + 100) host.setupAction (SetupAction::kOnlineSet, hot - kOnlineHit);
+            else if (hot == kOnlineBar)
+            {
+                const int n = (int) host.onlineSets().size();
+                onlineScroll = (int) std::lround (clampd ((my - kOnlineY) / (kOnlineShown * kOnlineRow - 10) * n - kOnlineShown / 2.0, 0, std::max (0, n - kOnlineShown)));
+            }
             else if (hot == 951) host.setupAction (importing ? SetupAction::kCancelImport : SetupAction::kChooseFile);
             else if (hot == 952) host.setupAction (SetupAction::kOpenWebsite);
             else if (hot == 953) host.setupAction (SetupAction::kOpenFolder);
@@ -513,7 +518,7 @@ bool HexGui::update (const GuiInput& in)
         else if (hot == 332) { panelTab = kAdvTab; setExpanded (true); }
         else if (hot == 310 || hot == 311) stepCategory (hot == 310 ? -1 : 1);
         else if (hot == 313 || hot == 314) stepPreset (hot == 313 ? -1 : 1);
-        else if ((hot == 312 || hot == 315) && ! bank.ready) setupOpen = true;
+        else if ((hot == 312 || hot == 315) && ! bank.ready) openSetup();
         else if (hot == 312) openCategoryMenu();
         else if (hot == 315 && host.hasNativeMenus()) openPresetMenu();
         else if (hot == 315) { dropdown = 2; ddScroll = 0; int i = 0; for (int j = 0; j < nfl; ++j) if (fl[j] == prog) i = j; ddRows = std::max (1, (int) ((designHeight() - 96) / 18)); ddScroll = std::max (0, i / ddRows - 2); }
@@ -522,7 +527,7 @@ bool HexGui::update (const GuiInput& in)
         else if (hot == 417) panelTab = kAdvTab;
         else if (hot >= 8000 && hot < 8400) host.setupAction (SetupAction::kSelectSet, hot - 8000);
         else if (hot >= 8400 && hot < 8800) host.setupAction (SetupAction::kRemoveSet, hot - 8400);
-        else if (hot == 8800) { if (importing) host.setupAction (SetupAction::kCancelImport); else setupOpen = true; }
+        else if (hot == 8800) { if (importing) host.setupAction (SetupAction::kCancelImport); else openSetup(); }
         else if (hot == 8801)
         {
             folded = ! folded;
@@ -539,7 +544,8 @@ bool HexGui::update (const GuiInput& in)
     }
     if (in.wheel != 0)
     {
-        if (mx < 0 && ! folded) setScroll -= in.wheel > 0 ? 1 : -1;
+        if (setupOpen) onlineScroll -= in.wheel > 0 ? 1 : -1;
+        else if (mx < 0 && ! folded) setScroll -= in.wheel > 0 ? 1 : -1;
         else if (dropdown == 2) ddScroll = std::max (0, ddScroll - (in.wheel > 0 ? 1 : -1));
         else if (hot >= 0 && hot < 200)
         {
@@ -867,9 +873,14 @@ std::string HexGui::tipFor (int id) const
 void HexGui::layoutSetup()
 {
     const auto rows = host.onlineSets();
-    for (int i = 0; i < (int) rows.size(); ++i)
-        if (! rows[(size_t) i].button.empty())
-            hits.push_back ({ boxX1() - 142, kOnlineY + i * kOnlineRow + 8, boxX1() - 32, kOnlineY + i * kOnlineRow + 36, kOnlineHit + i });
+    const int n = (int) rows.size();
+    onlineScroll = std::clamp (onlineScroll, 0, std::max (0, n - kOnlineShown));
+    for (int i = onlineScroll; i < std::min (n, onlineScroll + kOnlineShown); ++i)
+    {
+        const double y = kOnlineY + (i - onlineScroll) * kOnlineRow;
+        if (! rows[(size_t) i].button.empty()) hits.push_back ({ boxX1() - 142, y + 4, boxX1() - 32, y + 32, kOnlineHit + i });
+    }
+    if (n > kOnlineShown) hits.push_back ({ boxX1() - 26, kOnlineY - 5, boxX1() - 8, kOnlineY + kOnlineShown * kOnlineRow - 5, kOnlineBar });
     hits.push_back ({ boxX0() + 32, kSetupY1 - 46, boxX0() + 192, kSetupY1 - 18, 951 });
     hits.push_back ({ boxX0() + 204, kSetupY1 - 46, boxX0() + 364, kSetupY1 - 18, 952 });
     hits.push_back ({ boxX0() + 376, kSetupY1 - 46, boxX0() + 536, kSetupY1 - 18, 953 });
@@ -907,22 +918,29 @@ void HexGui::drawSetup()
     text (x, kSetupY0 + 34, "GET SETS", fCaps, th.ac, 1, 0);
     text (x, kSetupY0 + 62, "Choose the sets you want. You can keep playing while they download.", fUi, th.t1, 1, 0);
     const auto rows = host.onlineSets();
-    for (int i = 0; i < (int) rows.size(); ++i)
+    const int n = (int) rows.size(), first = std::clamp (onlineScroll, 0, std::max (0, n - kOnlineShown)), last = std::min (n, first + kOnlineShown);
+    for (int i = first; i < last; ++i)
     {
         const auto& r = rows[(size_t) i];
-        const double y = kOnlineY + i * kOnlineRow, room = x1 - x - 130;
+        const double y = kOnlineY + (i - first) * kOnlineRow, room = x1 - x - 130;
         hline (x, x1, y - 5, th.pe, 1);
-        text (x, y + 10, r.name, fLabel, th.t1, 1, 0);
-        text (x + 90, y + 10, fitted (r.status, fSmall, room - 90), fSmall, r.problem ? th.ac : th.t1, 1, 0);
+        text (x, y + 9, r.name, fLabel, th.t1, 1, 0);
+        text (x + 118, y + 9, fitted (r.status, fSmall, room - 118), fSmall, r.problem ? th.ac : th.t1, 1, 0);
         if (r.progress >= 0)
         {
-            roundRect (x, y + 28, x + room, y + 34, 3, pal.mark, 1);
-            if (r.progress > 0) roundRect (x, y + 28, x + std::max (6.0, room * clampd (r.progress, 0, 1)), y + 34, 3, th.ac, 1);
+            roundRect (x, y + 24, x + room, y + 30, 3, pal.mark, 1);
+            if (r.progress > 0) roundRect (x, y + 24, x + std::max (6.0, room * clampd (r.progress, 0, 1)), y + 30, 3, th.ac, 1);
         }
-        else text (x, y + 31, fitted (r.detail, fSmall, room), fSmall, th.t3, 1, 0);
-        if (! r.button.empty()) drawButton (x1 - 110, y + 8, x1, y + 36, r.button.c_str(), ! r.busy && ! r.installed, hot == kOnlineHit + i);
+        else text (x, y + 28, fitted (r.detail, fSmall, room), fSmall, th.t3, 1, 0);
+        if (! r.button.empty()) drawButton (x1 - 110, y + 4, x1, y + 32, r.button.c_str(), ! r.busy && ! r.installed, hot == kOnlineHit + i);
     }
-    const double z = kOnlineY + (double) rows.size() * kOnlineRow;
+    if (n > kOnlineShown)
+    {
+        const double len = kOnlineShown * kOnlineRow - 10, h = len * kOnlineShown / n, y = kOnlineY + (len - h) * first / (n - kOnlineShown);
+        roundRect (x1 + 12, kOnlineY, x1 + 16, kOnlineY + len, 2, pal.mark, 0.4);
+        roundRect (x1 + 12, y, x1 + 16, y + h, 2, hot == kOnlineBar ? th.t1 : th.t3, 1);
+    }
+    const double z = kOnlineY + (double) (last - first) * kOnlineRow;
     hline (x, x1, z - 5, th.pe, 1);
     if (importing) drawProgress (x, x1, z + 34);
     else if (const auto said = host.setupMessage(); ! said.empty()) wrapText (x, z + 16, x1 - x, said, fUi, th.ac, 20);
@@ -1131,7 +1149,7 @@ void HexGui::openOptionsMenu()
     items.push_back ({ "About VaporVisor ...", kAboutId });
     popup (items, gsx (785), gsy (40), 200 * sc, 0, [this] (int id) {
         if (id == kAboutId) aboutOpen = true;
-        else if (id == kSetsId) setupOpen = true;
+        else if (id == kSetsId) openSetup();
         else if (id >= kParamId) toggleParam (id - kParamId);
         else if (id == kOptionId + GuiOptions::kStartCurrent || id == kOptionId + GuiOptions::kStartBuiltIn
                  || id == kOptionId + GuiOptions::kWeaveSmooth || id == kOptionId + GuiOptions::kWeaveFast
@@ -1466,6 +1484,14 @@ void HexGui::layoutSets()
     }
     hits.push_back ({ -30, 88, -6, 112, 8801 });
     const int n = bank.sets != nullptr ? (int) bank.sets->size() : 0, rows = setRows();
+    int playing = -1;
+    for (int i = 0; i < n; ++i) if ((*bank.sets)[(size_t) i].selected) playing = i;
+    if (playing != setShown || n != setsKnown)
+    {
+        if (playing >= 0) setScroll = std::clamp (setScroll, playing - rows + 1, playing);
+        setShown = playing;
+        setsKnown = n;
+    }
     setScroll = std::clamp (setScroll, 0, std::max (0, n - rows));
     for (int i = setScroll; i < std::min ({ n, setScroll + rows, 400 }); ++i)
     {

@@ -7,12 +7,23 @@ JUCE VST3 / CLAP / AU convolution reverb made from Numinous960 1.0.2, Fabled480 
 - `src/concert7/` Concert7's DSP as in Sublime7, with one addition: `designIR` and `prepareSourceTake` take a stop check, so a long program can be left at once.
 - `src/vapor/` the generator from Vapor (`setinfo.h` finds the description in a data file).
 - `src/visor/SetInfo.*` the description of a set, `SetFiles.*` finding, opening, removing (`SetFiles`) and bringing in (`SetImporter`) set files, `Library.*` the programs of one set.
-- `src/visor/SetDownload.*` the public sets and their downloads, one at a time, kept as `<name>.irpack.download` until complete and checked. A new public set needs a line in `SetDownload::sets()`. On Linux libcurl is loaded only when it is needed.
+- `src/visor/SetDownload.*` the public sets and their downloads, one at a time, kept as `<name>.irpack.download` until complete and checked. On Linux libcurl is loaded only when it is needed.
+- `src/visor/SetCatalog.*` the list of public sets, see below.
 - `src/visor/VaporSource.*` one take (`VaporBank`) and takes 2 to 8 in the background (`VaporTakes`). `VaporPack.*`, `PackBuilder.*` the `.irpack` file.
 - `src/plugin/` processor, parameters, shared state, editor glue. `src/gui/` the window.
 - `patches/` changes to the libraries, applied by CMake at configure time: CLAP surround ports, and on Linux an arrow as JUCE's normal cursor instead of whatever the host window shows (check: `tools/cursor_check.c`).
 - `resources/sets/*.vset` the descriptions of Vapor7, Vapor480 and Vapor960, built in because the published files carry none: `[u32 JSON length][zlib JSON]`.
 - `tools/title.py` draws the title outlines into `src/gui/title.inc` (needs fonttools and uharfbuzz).
+
+## List of public sets
+
+`https://chmaha.github.io/vapor/sets.json`, in the `vapor` repository as `docs/sets.json`. It is read when Get Sets opens, at most every 10 minutes, and kept as `sets.json` beside the settings. `resources/sets/sets.json` is the same file, built in for the first start without a connection.
+
+A new public set: publish its release with the pack, then add an entry to `docs/sets.json` and push. VaporVisor needs no new version. Copy the file to `resources/sets/` with the next one.
+
+- `format`: 1. Players ignore a file with another number and keep the list they have, so change it only for a new address.
+- `sets`, in the order shown: `id` (as in the pack's description), `name` (also the file name), `about` (one line), `path` (`<release tag>/<file>.irpack` under the releases of `chmaha/vapor`, nowhere else), `bytes`, `sha256`, `programs`, and optionally `needs` (the oldest VaporVisor that can play it; older ones, from 1.2.0, say so and offer no download).
+- An entry with anything missing or odd is left out. `bytes` and `sha256` must be those of the published file, or every download is refused.
 
 ## Program ids
 
@@ -51,7 +62,7 @@ The folders `VaporVisor`, `Sublime7`, `Fabled480` and `Numinous960` in the user'
 Build `VaporVisorDev`, then run it with `HOME` and `XDG_DATA_HOME` set to scratch folders, so your own settings and sets stay as they are:
 
 - `empty --work <folder>`: no set installed. This one runs on every release build.
-- `python3 tools/download_check.py <VaporVisorDev> <Vapor480.irpack> <Vapor960.irpack> <work folder>`: the set list against a local server: queue, stop, carry on, lost connection, damaged and missing file.
+- `python3 tools/download_check.py <VaporVisorDev> <Vapor480.irpack> <Vapor960.irpack> <work folder>`: the set list against a local server: reading, refusing and keeping the list, queue, stop, carry on, lost connection, damaged and missing file. One run at a time: VaporVisor allows one download per user.
 - `files <data> --work <folder> [--pack <file>]`: damaged files, import, sessions, automation, removal, pack alone and together. The work folder must hold a file named `vaporvisor-check`.
 - `switching --work <folder>`: time to switch between the sets in the scratch data folder, and the memory they take.
 - `decays <data> --work <folder>`: every program shows its own decay time, also after quick changes and with audio stopped. Use a file without a description and one with.

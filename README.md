@@ -12,7 +12,7 @@
 
 ## Get a set
 
-VaporVisor comes without reverbs. The first time you open it, it lists the sets: click **Download** beside the ones you want. You can stop a download and carry on later, and play one set while the next arrives. **Get Sets** below the set list opens the list again.
+VaporVisor comes without reverbs. The first time you open it, it lists the sets: click **Download** beside the ones you want. You can stop a download and carry on later, and play one set while the next arrives. **Get Sets** below the set list opens the list again. New sets appear there by themselves: opening the list looks for them on the Vapor website.
 
 Or download a file in your browser and drop it on the window:
 
@@ -21,6 +21,11 @@ Or download a file in your browser and drop it on the window:
 | **Vapor7** | 221 | Halls, plates, rooms, chambers, ambiences and spaces, modelled on the Bricasti M7 | [1.4 GB](https://github.com/chmaha/vapor/releases/download/vapor7-1.0/Vapor7.irpack) |
 | **Vapor480** | 94 | Halls, plates, rooms, ambiences and wild spaces, modelled on the Lexicon 480L | [683 MB](https://github.com/chmaha/vapor/releases/download/vapor480-1.0/Vapor480.irpack) |
 | **Vapor960** | 115 | Halls, chambers, plates, ambiences, real places and effect spaces, based on measurements of 960L impulses | [519 MB](https://github.com/chmaha/vapor/releases/download/vapor960-1.0/Vapor960.irpack) |
+| **Vapor6000** | 105 | Halls, rooms, live rooms, clubs, plates, springs and effects, clear and natural, in the vein of the TC Electronic System 6000 | [672 MB](https://github.com/chmaha/vapor/releases/download/vapor6000-1.0/Vapor6000.irpack) |
+| **VaporVelvet** | 105 | Lush halls, chambers, plates and rooms, inspired by the sound of classic Lexicon hardware | [557 MB](https://github.com/chmaha/vapor/releases/download/vaporvelvet-1.0/VaporVelvet.irpack) |
+| **VaporImpossible** | 105 | Spaces that could not exist: blooms, reversed rooms, moving walls, broken time, strange materials and endless tails | [2.1 GB](https://github.com/chmaha/vapor/releases/download/vaporimpossible-1.0/VaporImpossible.irpack) |
+| **VaporHalls** | 70 | Concert halls, opera houses, churches and cathedrals, built from their published measurements | [562 MB](https://github.com/chmaha/vapor/releases/download/vaporhalls-1.0/VaporHalls.irpack) |
+| **VaporPlaces** | 42 | Halls, churches, tombs, tunnels, factories and outdoor places, modelled on open recordings from OpenAIR (CC BY 4.0) | [255 MB](https://github.com/chmaha/vapor/releases/download/vaporplaces-1.0/VaporPlaces.irpack) |
 
 - **Dropped files** are copied to VaporVisor's own folder and checked from end to end. A damaged or incomplete file is refused.
 - **Sets from [Sublime7](https://github.com/chmaha/sublime7)** and from the retired players Fabled480 and Numinous960 are found by themselves and played where they are.

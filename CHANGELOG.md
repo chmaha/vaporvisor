@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 (2026-12-31)
+
+- **New sets appear by themselves.** **Get Sets** now reads its list from the Vapor website each time you open it, so a new set needs no new version of VaporVisor. Without a connection it shows the last list it had.
+- Five new sets: Vapor6000, VaporVelvet, VaporImpossible, VaporHalls and VaporPlaces.
+- The list scrolls, with the mouse wheel or the bar beside it, and the set list on the left scrolls to the set that plays.
+- Every download is also compared with the checksum in the list.
+
 ## 1.1.1 (2026-12-30)
 
 - **Get Sets** now has a **Remove** button beside each set you have. It moves the files to the trash, after asking, as the cross in the set list does.

@@ -20,6 +20,7 @@ public:
     SetFiles& getSets() { return sets; }
     SetImporter& getImporter() { return importer; }
     SetDownload& getDownload() { return download; }
+    SetCatalog& getCatalog() { return catalog; }
 
     juce::String getFirstSetId() const;
     void setLastSetId (const juce::String& id);
@@ -49,5 +50,6 @@ private:
     SetFiles sets;
     SetImporter importer { sets };
     SetDownload download { sets };
+    SetCatalog catalog;
 };
 }

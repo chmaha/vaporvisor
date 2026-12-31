@@ -86,6 +86,8 @@ private:
     std::vector<uint32_t> darkAccents, lightAccents;
     std::vector<ambience::BankSet> sets;
     juce::StringArray setIds;
+    OnlineList online;
+    bool setupSeen = false;
     juce::String shownSetId;
     std::string lastNotice;
     int setsSeen = -1, importsSeen = 0, lastDesignW = 0;

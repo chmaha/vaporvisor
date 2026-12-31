@@ -35,7 +35,7 @@ public:
     bool update (const GuiInput& in) override;
     void draw (Gfx& g, int width, int height) override;
     bool wantsTimer() const override { return (tipId >= 0 && ! tipOn) || setupOpen || importing || downloading || dragging; }
-    void openSetup() { setupOpen = true; }
+    void openSetup() { setupOpen = true; onlineScroll = 0; }
     void closeSetup() { setupOpen = false; }
     bool setupShown() const { return setupOpen; }
     void openOptionsMenu();
@@ -139,7 +139,7 @@ private:
     int setRows() const;
     std::string fitted (const std::string& s, int font, double room);
     bool folded = false, importing = false, dragging = false;
-    int setScroll = 0;
+    int setScroll = 0, onlineScroll = 0, setShown = -1, setsKnown = 0;
     std::string importKey;
     void layoutSetup();
     void drawSetup();

@@ -23,7 +23,7 @@ PropertiesFile::Options settingsOptions()
 }
 }
 
-Shared::Shared()
+Shared::Shared() : catalog (settingsOptions().getDefaultFile().getSiblingFile ("sets.json"))
 {
     settings = std::make_unique<PropertiesFile> (settingsOptions());
     lightTheme = settings->getBoolValue ("lightTheme", false);
