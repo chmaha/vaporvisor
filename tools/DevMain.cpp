@@ -2526,21 +2526,21 @@ int catalog (const File& work)
     const auto kept = work.getChildFile ("catalog-kept.json");
     kept.deleteFile();
     auto settled = [] (SetCatalog& c) { c.refresh(); for (int i = 0; i < 1000 && c.isBusy(); ++i) Thread::sleep (20); return c.list()->size(); };
-    { SetCatalog c (kept); check (c.list()->size() == 8, "built-in list"); check (settled (c) == 9 && kept.existsAsFile(), "refreshed and kept"); }
-    { SetCatalog c (kept); check (c.list()->size() == 9, "the kept copy is used"); }
+    { SetCatalog c (kept); check (c.list()->size() == 6, "built-in list"); check (settled (c) == 7 && kept.existsAsFile(), "refreshed and kept"); }
+    { SetCatalog c (kept); check (c.list()->size() == 7, "the kept copy is used"); }
     const auto url = SystemStats::getEnvironmentVariable ("VAPORVISOR_LIST_URL", {});
     for (const char* bad : { "missing", "page", "newer", "huge", "nobody" })
     {
         setenv ("VAPORVISOR_LIST_URL", (String (bad) == "nobody" ? String ("http://127.0.0.1:9/") : url + "." + bad).toRawUTF8(), 1);
         SetCatalog c (kept);
-        check (settled (c) == 9 && SetCatalog::read (kept.loadFileAsString()).size() == 9, String ("the kept copy stays: ") + bad);
+        check (settled (c) == 7 && SetCatalog::read (kept.loadFileAsString()).size() == 7, String ("the kept copy stays: ") + bad);
     }
     setenv ("VAPORVISOR_LIST_URL", (url + ".slow").toRawUTF8(), 1);
     const auto t = Time::getMillisecondCounter();
     { SetCatalog c (kept); c.refresh(); Thread::sleep (300); }
     check (Time::getMillisecondCounter() - t < 3000, "closing does not wait for a slow server: " + String (Time::getMillisecondCounter() - t) + " ms");
     kept.replaceWithText ("broken");
-    { SetCatalog c (kept); check (c.list()->size() == 8, "a broken copy is ignored"); }
+    { SetCatalog c (kept); check (c.list()->size() == 6, "a broken copy is ignored"); }
     kept.deleteFile();
     return failures;
 }
@@ -2593,13 +2593,13 @@ int download (const File& outDir)
     auto row = [] (int i) { return 112.0 + 46 * i + 18; };
     const String ids[] = { "vapor7", "vapor480", "vapor960" };
     auto set = [&] (int i) { return (*catalog.list())[(size_t) i]; };
-    check (catalog.list()->size() == 8, "the built-in list has eight sets");
+    check (catalog.list()->size() == 6, "the built-in list has six sets");
     pump (50);
     check (gui.setupShown() && sets.list().empty(), "the list opens when there is no set");
-    until ("the list from the server is used", [&] { return catalog.list()->size() == 9 && ! catalog.isBusy(); });
+    until ("the list from the server is used", [&] { return catalog.list()->size() == 7 && ! catalog.isBusy(); });
     pump (50);
-    check (set (8).name == "VaporLater" && ! set (8).playable(), "a set for a newer version is listed");
-    check (ed->onlineSets()[8].button.empty() && String (ed->onlineSets()[8].status).contains ("99.0"), "without a button, with the version it needs");
+    check (set (6).name == "VaporLater" && ! set (6).playable(), "a set for a newer version is listed");
+    check (ed->onlineSets()[6].button.empty() && String (ed->onlineSets()[6].status).contains ("99.0"), "without a button, with the version it needs");
     auto wheel = [&] (double w) {
         ambience::GuiInput in;
         in.mouseX = 100; in.mouseY = 100; in.now = clock += 0.05; in.wheel = w;
@@ -2610,9 +2610,9 @@ int download (const File& outDir)
     for (int i = 0; i < 12; ++i) wheel (-1);
     shot ("sets-end");
     click (bx, row (2));
-    check (d.getState (set (7).id).phase == Phase::Downloading || d.getState (set (7).id).phase == Phase::Waiting || d.getState (set (7).id).phase == Phase::Failed, "a click after scrolling reaches the set that shows");
+    check (d.getState (set (5).id).phase == Phase::Downloading || d.getState (set (5).id).phase == Phase::Waiting || d.getState (set (5).id).phase == Phase::Failed, "a click after scrolling reaches the set that shows");
     check (d.getState ("vapor960").phase == Phase::Idle, "and no other");
-    until ("its missing file is reported", [&] { return d.getState (set (7).id).phase == Phase::Failed; });
+    until ("its missing file is reported", [&] { return d.getState (set (5).id).phase == Phase::Failed; });
     click (170 - gui.side() / 2.0 + 721 - 17, 114);
     check (gui.setupShown(), "the bar scrolls to the top");
     click (bx, row (1));

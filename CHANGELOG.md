@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (2027-01-01)
+
+- Vapor6000 and VaporVelvet are no longer offered. If you have them, they still play.
+
 ## 1.2.0 (2026-12-31)
 
 - **New sets appear by themselves.** **Get Sets** now reads its list from the Vapor website each time you open it, so a new set needs no new version of VaporVisor. Without a connection it shows the last list it had.
